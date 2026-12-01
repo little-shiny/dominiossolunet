@@ -23,7 +23,7 @@ public class ClienteRestController {
         this.clienteService = clienteService;
     }
 
-    @GetMapping
+    @GetMapping("/list")
     public List<ClienteResumenResponse> listarClientes() {
         return clienteService.obtenerResumenClientes()
                 .stream()
@@ -31,7 +31,7 @@ public class ClienteRestController {
                 .toList();
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:\\d+}")
     public ClienteDetalleResponse detalleCliente(@PathVariable int id) {
         var cliente = clienteService.obtenerCliente(id);
         var dominios = clienteService.obtenerDominiosCliente(id);
@@ -59,6 +59,16 @@ public class ClienteRestController {
                 clienteService.contarPendientesFacturacion(dominios),
                 dominiosRespuesta
         );
+    }
+
+    @GetMapping("/create")
+    public void crearCliente(String nombre, String email){
+        Cliente nuevoCliente = new Cliente();
+
+        nuevoCliente.setNombre(nombre);
+        nuevoCliente.setEmail(email);
+
+        clienteService.crearCliente(nuevoCliente);
     }
 
     private ClienteResumenResponse convertirARespuesta(ClienteResumen resumen) {

@@ -32,6 +32,20 @@ public class ClienteService {
         this.facturacionRepository = facturacionRepository;
     }
 
+    @Transactional(readOnly = false)
+    public void crearCliente(Cliente clienteNuevo){
+        if(clienteNuevo.getNombre().isEmpty() || clienteNuevo.getEmail().isEmpty()){
+            throw new IllegalArgumentException("No puede haber datos vacíos para el cliente");
+        }
+
+        // Añadido formato al email y al nombre
+        Cliente cliente = new Cliente();
+        cliente.setNombre(clienteNuevo.getNombre().toUpperCase());
+        cliente.setEmail(clienteNuevo.getEmail().toLowerCase());
+
+        this.clienteRepository.save(cliente);
+    }
+
     /**
      * Obtiene todos los clientes junto con las estadísticas
      * necesarias para la pantalla de gestión.

@@ -30,7 +30,7 @@ build/
 
 ### VS Code ###
 .vscode/
-/src/main/resources/application.properties
+/src/main/resources/application-dev.properties
 /.mvn/wrapper/maven-wrapper.properties
 /mvnw
 /mvnw.cmd
@@ -38,3 +38,8 @@ build/
 /instrucciones.md
 /instrucciones para servidor.md
 /src/test/resources/application.properties
+
+### DOCKER ###
+.env
+.env.*
+!.env.example
