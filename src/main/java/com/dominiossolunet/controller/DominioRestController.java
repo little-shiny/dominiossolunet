@@ -4,13 +4,16 @@ import com.dominiossolunet.dto.DominioDetalleResponse;
 import com.dominiossolunet.dto.DominioResumenResponse;
 import com.dominiossolunet.dto.FacturacionResponse;
 import com.dominiossolunet.dto.HistorialDominioResponse;
+import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.enums.Estado;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.Registrador;
 import com.dominiossolunet.service.FacturacionService;
 import com.dominiossolunet.service.GestionDominioService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -128,6 +131,13 @@ public class DominioRestController {
             case "expirados" -> fecha.isBefore(hoy);
             default -> true;
         };
+    }
+
+    @PostMapping
+    public ResponseEntity<Integer> crearDominio(@Valid @RequestBody CrearDominioRequest request){
+        Dominio dominio = gestionDominioService.crearDominio(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(dominio.getId());
     }
 
     private DominioResumenResponse convertirARespuesta(Dominio dominio) {

@@ -1,17 +1,14 @@
 package com.dominiossolunet.service;
 
+import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
-import com.dominiossolunet.model.Dominio;
-import com.dominiossolunet.model.Facturacion;
-import com.dominiossolunet.model.HistorialDominio;
-import com.dominiossolunet.model.TokenDominio;
+import com.dominiossolunet.model.*;
 import com.dominiossolunet.model.enums.EstadoAvisoRenovacion;
+import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
-import com.dominiossolunet.repository.DominioRepository;
-import com.dominiossolunet.repository.FacturacionRepository;
-import com.dominiossolunet.repository.HistorialDominioRepository;
-import com.dominiossolunet.repository.TokenDominioRepository;
+import com.dominiossolunet.repository.*;
+import lombok.Getter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,13 +24,17 @@ public class GestionDominioService {
     private final HistorialDominioRepository historialDominioRepository;
     private final TokenDominioRepository tokenDominioRepository;
     private final FacturacionRepository facturacionRepository;
+    @Getter
+    private final ClienteRepository clienteRepository;
 
-    public GestionDominioService(DominioRepository dominioRepository, HistorialDominioRepository historialDominioRepository, TokenDominioRepository tokenDominioRepository, FacturacionRepository facturacionRepository) {
+    public GestionDominioService(DominioRepository dominioRepository, HistorialDominioRepository historialDominioRepository,
+                                 TokenDominioRepository tokenDominioRepository, FacturacionRepository facturacionRepository, ClienteRepository clienteRepository) {
 
         this.dominioRepository = dominioRepository;
         this.historialDominioRepository = historialDominioRepository;
         this.tokenDominioRepository = tokenDominioRepository;
         this.facturacionRepository = facturacionRepository;
+        this.clienteRepository = clienteRepository;
     }
 
     /**
@@ -135,4 +136,54 @@ public class GestionDominioService {
 
         return ultimoToken.isPresent() && ultimoToken.get().getEstadoAvisoRenovacion() == EstadoAvisoRenovacion.CONFIRMADO;
     }
+
+    @Transactional
+    public Dominio crearDominio(CrearDominioRequest request) {
+
+        Cliente cliente = clienteRepository.findById(request.clienteId())
+                .orElseThrow(() ->
+                        new RecursoNoEncontradoException(
+                                "Cliente no encontrado: " + request.clienteId()
+                        )
+                );
+
+        String nombreDominio = request.nombreDominio()
+                .trim()
+                .toLowerCase();
+
+        if (dominioRepository.existsByNombreDominioIgnoreCase(nombreDominio)) {
+            throw new IllegalArgumentException(
+                    "Este dominio ya está registrado"
+            );
+        }
+
+        Dominio dominio = new Dominio();
+
+        dominio.setNombreDominio(nombreDominio);
+
+        dominio.setCliente(cliente);
+        dominio.setEstado(request.estado());
+        dominio.setEstadoRenovacion(
+                request.estadoRenovacion() != null
+                        ? request.estadoRenovacion()
+                        : EstadoRenovacion.SIN_RENOVACION
+        );
+        dominio.setFechaExpiracion(request.fechaExpiracion());
+        dominio.setRegistrador(request.registrador());
+
+        Dominio dominioGuardado = dominioRepository.save(dominio);
+
+        // Crear el registro inicial de facturación
+        Facturacion facturacion = new Facturacion();
+
+        facturacion.setDominio(dominioGuardado);
+        facturacion.setEstadoFacturacion(
+                EstadoFacturacion.PENDIENTE_FACTURAR
+        );
+
+        facturacionRepository.save(facturacion);
+
+        return dominioGuardado;
+    }
+
 }

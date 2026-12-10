@@ -1,6 +1,7 @@
 package com.dominiossolunet.service;
 
 import com.dominiossolunet.dto.ClienteResumen;
+import com.dominiossolunet.dto.request.CrearClienteRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.model.Dominio;
@@ -32,18 +33,23 @@ public class ClienteService {
         this.facturacionRepository = facturacionRepository;
     }
 
-    @Transactional(readOnly = false)
-    public void crearCliente(Cliente clienteNuevo){
-        if(clienteNuevo.getNombre().isEmpty() || clienteNuevo.getEmail().isEmpty()){
-            throw new IllegalArgumentException("No puede haber datos vacíos para el cliente");
+    @Transactional
+    public Cliente crearCliente(CrearClienteRequest request) {
+
+        String nombre = request.nombre().trim().toUpperCase();
+        String email = request.email().trim().toLowerCase();
+
+        if (clienteRepository.findByEmail(email).isPresent()) {
+            throw new IllegalArgumentException(
+                    "Ya existe un cliente con ese email"
+            );
         }
 
-        // Añadido formato al email y al nombre
         Cliente cliente = new Cliente();
-        cliente.setNombre(clienteNuevo.getNombre().toUpperCase());
-        cliente.setEmail(clienteNuevo.getEmail().toLowerCase());
+        cliente.setNombre(nombre);
+        cliente.setEmail(email);
 
-        this.clienteRepository.save(cliente);
+        return clienteRepository.save(cliente);
     }
 
     /**

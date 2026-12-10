@@ -1,15 +1,13 @@
 package com.dominiossolunet.controller;
 
-import com.dominiossolunet.dto.ClienteDetalleResponse;
-import com.dominiossolunet.dto.ClienteResumen;
-import com.dominiossolunet.dto.ClienteResumenResponse;
-import com.dominiossolunet.dto.DominioClienteResponse;
+import com.dominiossolunet.dto.*;
+import com.dominiossolunet.dto.request.CrearClienteRequest;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.service.ClienteService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -61,14 +59,25 @@ public class ClienteRestController {
         );
     }
 
-    @GetMapping("/create")
-    public void crearCliente(String nombre, String email){
-        Cliente nuevoCliente = new Cliente();
+//    @GetMapping("/create")
+//    public void crearCliente(String nombre, String email){
+//        Cliente nuevoCliente = new Cliente();
+//
+//        nuevoCliente.setNombre(nombre);
+//        nuevoCliente.setEmail(email);
+//
+//        clienteService.crearCliente(nuevoCliente);
+//    }
 
-        nuevoCliente.setNombre(nombre);
-        nuevoCliente.setEmail(email);
+    @PostMapping
+    public ResponseEntity<Integer> crearCliente(
+            @Valid @RequestBody CrearClienteRequest request) {
 
-        clienteService.crearCliente(nuevoCliente);
+        Cliente cliente = clienteService.crearCliente(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(cliente.getId());
     }
 
     private ClienteResumenResponse convertirARespuesta(ClienteResumen resumen) {

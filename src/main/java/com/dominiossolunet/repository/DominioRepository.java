@@ -14,4 +14,6 @@ public interface DominioRepository extends JpaRepository<Dominio, Integer> {
      */
     List<Dominio> findByEstadoInAndFechaExpiracionLessThanEqual(List<Estado> estados, LocalDate fecha);
 
+    boolean existsByNombreDominioIgnoreCase(String nombreDominio);
+
 }
