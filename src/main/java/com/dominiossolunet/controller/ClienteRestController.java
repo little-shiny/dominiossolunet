@@ -8,6 +8,12 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.dominiossolunet.dto.ClienteDto;
+import com.dominiossolunet.dto.response.ClienteCreadoResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
@@ -59,26 +65,26 @@ public class ClienteRestController {
         );
     }
 
-//    @GetMapping("/create")
-//    public void crearCliente(String nombre, String email){
-//        Cliente nuevoCliente = new Cliente();
-//
-//        nuevoCliente.setNombre(nombre);
-//        nuevoCliente.setEmail(email);
-//
-//        clienteService.crearCliente(nuevoCliente);
-//    }
-
     @PostMapping
-    public ResponseEntity<Integer> crearCliente(
-            @Valid @RequestBody CrearClienteRequest request) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public ClienteCreadoResponse crearCliente(
+            @RequestBody ClienteDto clienteDto
+    ) {
 
-        Cliente cliente = clienteService.crearCliente(request);
+        Cliente nuevoCliente = new Cliente();
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(cliente.getId());
+        nuevoCliente.setNombre(clienteDto.nombre());
+        nuevoCliente.setEmail(clienteDto.email());
+
+        Cliente guardado = clienteService.crearCliente(nuevoCliente);
+
+        return new ClienteCreadoResponse(
+                guardado.getId(),
+                guardado.getNombre(),
+                guardado.getEmail()
+        );
     }
+
 
     private ClienteResumenResponse convertirARespuesta(ClienteResumen resumen) {
         Cliente cliente = resumen.getCliente();

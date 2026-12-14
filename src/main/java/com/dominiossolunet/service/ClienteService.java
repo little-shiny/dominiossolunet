@@ -33,24 +33,37 @@ public class ClienteService {
         this.facturacionRepository = facturacionRepository;
     }
 
+
     @Transactional
-    public Cliente crearCliente(CrearClienteRequest request) {
+    public Cliente crearCliente(Cliente clienteNuevo) {
 
-        String nombre = request.nombre().trim().toUpperCase();
-        String email = request.email().trim().toLowerCase();
-
-        if (clienteRepository.findByEmail(email).isPresent()) {
+        if (clienteNuevo.getNombre() == null ||
+                clienteNuevo.getNombre().isBlank()) {
             throw new IllegalArgumentException(
-                    "Ya existe un cliente con ese email"
+                    "El nombre del cliente es obligatorio"
+            );
+        }
+
+        if (clienteNuevo.getEmail() == null ||
+                clienteNuevo.getEmail().isBlank()) {
+            throw new IllegalArgumentException(
+                    "El email del cliente es obligatorio"
             );
         }
 
         Cliente cliente = new Cliente();
-        cliente.setNombre(nombre);
-        cliente.setEmail(email);
+
+        cliente.setNombre(
+                clienteNuevo.getNombre().trim().toUpperCase()
+        );
+
+        cliente.setEmail(
+                clienteNuevo.getEmail().trim().toLowerCase()
+        );
 
         return clienteRepository.save(cliente);
     }
+
 
     /**
      * Obtiene todos los clientes junto con las estadísticas
