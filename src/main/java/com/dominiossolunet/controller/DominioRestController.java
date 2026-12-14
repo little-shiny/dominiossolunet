@@ -140,6 +140,16 @@ public class DominioRestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(dominio.getId());
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<DominioResumenResponse> actualizarDominio(
+            @PathVariable int id,
+            @Valid @RequestBody CrearDominioRequest request
+    ) {
+        Dominio dominio = gestionDominioService.actualizarDominio(id, request);
+
+        return ResponseEntity.ok(convertirARespuesta(dominio));
+    }
+
     private DominioResumenResponse convertirARespuesta(Dominio dominio) {
         return new DominioResumenResponse(
                 dominio.getId(),

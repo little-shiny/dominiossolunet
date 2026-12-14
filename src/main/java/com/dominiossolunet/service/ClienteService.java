@@ -1,5 +1,6 @@
 package com.dominiossolunet.service;
 
+import com.dominiossolunet.dto.ClienteDto;
 import com.dominiossolunet.dto.ClienteResumen;
 import com.dominiossolunet.dto.request.CrearClienteRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
@@ -85,6 +86,40 @@ public class ClienteService {
                         dominios,
                         facturaciones))
                 .toList();
+    }
+
+    /**
+     * Actualiza un cliente existente
+     * @param id id del cliente
+     * @param clienteDto datos a modificar del cliente
+     * @return cliente con cambiso realizados
+     */
+    @Transactional
+    public Cliente actualizarCliente(int id, ClienteDto clienteDto) {
+
+        Cliente cliente = obtenerCliente(id);
+
+        if (clienteDto.nombre() == null || clienteDto.nombre().isBlank()) {
+            throw new IllegalArgumentException(
+                    "El nombre del cliente es obligatorio"
+            );
+        }
+
+        if (clienteDto.email() == null || clienteDto.email().isBlank()) {
+            throw new IllegalArgumentException(
+                    "El email del cliente es obligatorio"
+            );
+        }
+
+        cliente.setNombre(
+                clienteDto.nombre().trim().toUpperCase()
+        );
+
+        cliente.setEmail(
+                clienteDto.email().trim().toLowerCase()
+        );
+
+        return clienteRepository.save(cliente);
     }
 
     private ClienteResumen crearResumen(

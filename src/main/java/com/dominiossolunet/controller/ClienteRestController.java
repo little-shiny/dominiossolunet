@@ -85,6 +85,27 @@ public class ClienteRestController {
         );
     }
 
+    /**
+     * Metodo Método para modificar clientes desde el front
+     * @param id id del cliente a modificar
+     * @param clienteDto Datos del cliente que se modifican
+     * @return
+     */
+    @PutMapping("/{id:\\d+}")
+    public ClienteCreadoResponse actualizarCliente(
+            @PathVariable int id,
+            @RequestBody ClienteDto clienteDto
+    ) {
+
+        Cliente actualizado = clienteService.actualizarCliente(id, clienteDto);
+
+        return new ClienteCreadoResponse(
+                actualizado.getId(),
+                actualizado.getNombre(),
+                actualizado.getEmail()
+        );
+    }
+
 
     private ClienteResumenResponse convertirARespuesta(ClienteResumen resumen) {
         Cliente cliente = resumen.getCliente();

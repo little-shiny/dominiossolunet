@@ -8,6 +8,7 @@ import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
 import com.dominiossolunet.repository.*;
+import jakarta.validation.Valid;
 import lombok.Getter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -186,4 +187,42 @@ public class GestionDominioService {
         return dominioGuardado;
     }
 
+    @Transactional
+    public Dominio actualizarDominio(int id, CrearDominioRequest request) {
+
+        Dominio dominio = obtenerDominio(id);
+
+        String nombreDominio = request.nombreDominio()
+                .trim()
+                .toLowerCase();
+
+        boolean nombreDuplicado = dominioRepository.findAll()
+                .stream()
+                .anyMatch(d ->
+                        d.getId() != id &&
+                                d.getNombreDominio().equalsIgnoreCase(nombreDominio)
+                );
+
+        if (nombreDuplicado) {
+            throw new IllegalArgumentException(
+                    "Este dominio ya está registrado"
+            );
+        }
+
+        Cliente cliente = clienteRepository.findById(request.clienteId())
+                .orElseThrow(() ->
+                        new RecursoNoEncontradoException(
+                                "Cliente no encontrado: " + request.clienteId()
+                        )
+                );
+
+        dominio.setNombreDominio(nombreDominio);
+        dominio.setCliente(cliente);
+        dominio.setEstado(request.estado());
+        dominio.setEstadoRenovacion(request.estadoRenovacion());
+        dominio.setFechaExpiracion(request.fechaExpiracion());
+        dominio.setRegistrador(request.registrador());
+
+        return dominioRepository.save(dominio);
+    }
 }
