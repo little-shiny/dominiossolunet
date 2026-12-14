@@ -1,19 +1,11 @@
 package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.*;
-import com.dominiossolunet.dto.request.CrearClienteRequest;
+import com.dominiossolunet.dto.response.ClienteCreadoResponse;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.service.ClienteService;
-import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.dominiossolunet.dto.ClienteDto;
-import com.dominiossolunet.dto.response.ClienteCreadoResponse;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
@@ -89,7 +81,7 @@ public class ClienteRestController {
      * Metodo Método para modificar clientes desde el front
      * @param id id del cliente a modificar
      * @param clienteDto Datos del cliente que se modifican
-     * @return
+     * @return cliente creado
      */
     @PutMapping("/{id:\\d+}")
     public ClienteCreadoResponse actualizarCliente(

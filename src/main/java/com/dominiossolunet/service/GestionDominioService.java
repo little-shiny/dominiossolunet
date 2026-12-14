@@ -8,7 +8,6 @@ import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
 import com.dominiossolunet.repository.*;
-import jakarta.validation.Valid;
 import lombok.Getter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

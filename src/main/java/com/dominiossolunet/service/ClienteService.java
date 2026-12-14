@@ -2,7 +2,6 @@ package com.dominiossolunet.service;
 
 import com.dominiossolunet.dto.ClienteDto;
 import com.dominiossolunet.dto.ClienteResumen;
-import com.dominiossolunet.dto.request.CrearClienteRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.model.Dominio;
@@ -68,8 +67,7 @@ public class ClienteService {
 
     /**
      * Obtiene todos los clientes junto con las estadísticas
-     * necesarias para la pantalla de gestión.
-     *
+     * necesarias para la pantalla de gestión
      * No utiliza cliente.getDominios(), evitando depender
      * de la carga LAZY de la relación.
      */
