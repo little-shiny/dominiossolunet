@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Getter
 @Setter
@@ -44,6 +45,9 @@ public class Dominio {
 
     // evita reenviar un umbral mas de dos veces SOLO DEBUG
     private Integer ultimoUmbralAvisado;
+
+    @OneToMany(mappedBy = "dominio", cascade = CascadeType.ALL)
+    private List<Facturacion> facturaciones;
 
     public Dominio() {
     }

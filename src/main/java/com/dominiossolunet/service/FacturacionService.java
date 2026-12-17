@@ -1,5 +1,7 @@
 package com.dominiossolunet.service;
 
+import com.dominiossolunet.dto.request.RegistrarFacturacionRequest;
+import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.Facturacion;
 import com.dominiossolunet.model.HistorialDominio;
@@ -8,18 +10,18 @@ import com.dominiossolunet.model.enums.TipoEventoDominio;
 import com.dominiossolunet.repository.DominioRepository;
 import com.dominiossolunet.repository.FacturacionRepository;
 import com.dominiossolunet.repository.HistorialDominioRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
+@Slf4j
 @Service
 public class FacturacionService {
 
-    private static final Logger logger = LoggerFactory.getLogger(FacturacionService.class);
     private final DominioRepository dominioRepository;
     private final FacturacionRepository facturacionRepository;
     private final HistorialDominioRepository historialDominioRepository;
@@ -30,46 +32,36 @@ public class FacturacionService {
         this.historialDominioRepository = historialDominioRepository;
     }
 
-    /**
-     * Marca la facturacion de un dominio como realizada y registra el evento en el historial.
-     */
     @Transactional
-    public void marcarComoFacturado(int idDominio) {
+    public Facturacion registrarFacturacion(int idDominio, RegistrarFacturacionRequest request) {
 
-        Dominio dominio = dominioRepository.findById(idDominio)
-                .orElseThrow(() -> {
-                    logger.warn("Dominio no encontrado, ID: {}", idDominio);
+        Dominio dominio = dominioRepository.findById(idDominio).orElseThrow(() -> new RecursoNoEncontradoException("Dominio no encontrado: " + idDominio));
 
-                    return new IllegalArgumentException(
-                            "Dominio no encontrado " + idDominio
-                    );
-                });
+        Facturacion facturacion = new Facturacion();
 
+        facturacion.setDominio(dominio);
+        facturacion.setFechaFactura(request.fechaFactura());
+        facturacion.setPeriodicidadMeses(request.periodicidadMeses());
+        facturacion.setNota(request.nota());
 
-        Facturacion facturacion = facturacionRepository.findByDominio(dominio)
-                .orElseThrow(() -> {
-                    logger.warn("El dominio no tiene registro de facturacion: {}", dominio.getNombreDominio());
-                    return new IllegalStateException("El dominio " + "no tiene un registro de facturación: " + dominio.getNombreDominio());
-                });
-
-
-        if (facturacion.getEstadoFacturacion() == EstadoFacturacion.FACTURADO) {
-            logger.info("el dominio {} ya está facturado", dominio.getNombreDominio());
-            throw new IllegalStateException("El dominio ya está facturado: " + dominio.getNombreDominio());
-
-        }
-
-        facturacion.setEstadoFacturacion(EstadoFacturacion.FACTURADO);
-
-        facturacion.setFechaUltimaFactura(LocalDate.now());
+        Facturacion guardada = facturacionRepository.save(facturacion);
 
         HistorialDominio historial = new HistorialDominio();
         historial.setDominio(dominio);
         historial.setTipoEvento(TipoEventoDominio.FACTURACION_REALIZADA);
-        historial.setFecha(java.time.LocalDateTime.now());
-        historial.setDetalle("Facturación realizada");
+        historial.setFecha(LocalDateTime.now());
+        historial.setDetalle("Facturación registrada. Fecha: " + request.fechaFactura() + ". Periodicidad: " + request.periodicidadMeses() + " meses.");
 
         historialDominioRepository.save(historial);
-        logger.info("Historial de facturación creado para el dominio {}", dominio.getNombreDominio());
+
+        return guardada;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Facturacion> obtenerFacturaciones(int idDominio) {
+
+        Dominio dominio = dominioRepository.findById(idDominio).orElseThrow(() -> new RecursoNoEncontradoException("Dominio no encontrado: " + idDominio));
+
+        return facturacionRepository.findByDominioOrderByFechaFacturaDesc(dominio);
     }
 }

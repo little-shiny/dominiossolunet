@@ -1,6 +1,5 @@
 package com.dominiossolunet.model;
 
-import com.dominiossolunet.model.enums.EstadoFacturacion;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -20,16 +19,17 @@ public class Facturacion {
     @NotNull
     private int id;
 
-    @Enumerated(EnumType.STRING)
     @NotNull
-    private EstadoFacturacion estadoFacturacion;
+    private LocalDate fechaFactura;
 
-    private LocalDate fechaUltimaFactura;
+    @NotNull
+    private Integer periodicidadMeses;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_dominio")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_dominio", nullable = false)
     @NotNull
     private Dominio dominio;
+
     private String nota;
 
     public Facturacion() {

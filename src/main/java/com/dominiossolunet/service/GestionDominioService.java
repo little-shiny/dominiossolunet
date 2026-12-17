@@ -4,7 +4,6 @@ import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.*;
 import com.dominiossolunet.model.enums.EstadoAvisoRenovacion;
-import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
 import com.dominiossolunet.repository.*;
@@ -171,19 +170,7 @@ public class GestionDominioService {
         dominio.setFechaExpiracion(request.fechaExpiracion());
         dominio.setRegistrador(request.registrador());
 
-        Dominio dominioGuardado = dominioRepository.save(dominio);
-
-        // Crear el registro inicial de facturación
-        Facturacion facturacion = new Facturacion();
-
-        facturacion.setDominio(dominioGuardado);
-        facturacion.setEstadoFacturacion(
-                EstadoFacturacion.PENDIENTE_FACTURAR
-        );
-
-        facturacionRepository.save(facturacion);
-
-        return dominioGuardado;
+        return dominioRepository.save(dominio);
     }
 
     @Transactional

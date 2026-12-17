@@ -18,7 +18,7 @@ public record DominioDetalleResponse(
         EstadoRenovacion estadoRenovacion,
         Registrador registrador,
         LocalDate ultimoAviso,
-        FacturacionResponse facturacion,
+        List<FacturacionResponse> facturaciones,
         boolean puedeRenovar,
         List<HistorialDominioResponse> historial
 ) {
