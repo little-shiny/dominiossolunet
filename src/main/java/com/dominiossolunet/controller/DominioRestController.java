@@ -1,9 +1,9 @@
 package com.dominiossolunet.controller;
 
-import com.dominiossolunet.dto.DominioDetalleResponse;
-import com.dominiossolunet.dto.DominioResumenResponse;
-import com.dominiossolunet.dto.FacturacionResponse;
-import com.dominiossolunet.dto.HistorialDominioResponse;
+import com.dominiossolunet.dto.response.DominioDetalleResponse;
+import com.dominiossolunet.dto.response.DominioResumenResponse;
+import com.dominiossolunet.dto.response.FacturacionResponse;
+import com.dominiossolunet.dto.response.HistorialDominioResponse;
 import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.enums.Estado;

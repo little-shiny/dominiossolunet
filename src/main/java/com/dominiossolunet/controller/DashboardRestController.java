@@ -1,7 +1,7 @@
 package com.dominiossolunet.controller;
 
-import com.dominiossolunet.dto.DashboardResponse;
-import com.dominiossolunet.dto.DominioProximaExpiracionResponse;
+import com.dominiossolunet.dto.response.DashboardResponse;
+import com.dominiossolunet.dto.response.DominioProximaExpiracionResponse;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.service.DashboardService;
 import org.springframework.web.bind.annotation.GetMapping;

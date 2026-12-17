@@ -1,13 +1,12 @@
-package com.dominiossolunet.dto;
+package com.dominiossolunet.dto.response;
 
 import com.dominiossolunet.model.enums.Estado;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.Registrador;
 
 import java.time.LocalDate;
-import java.util.List;
 
-public record DominioDetalleResponse(
+public record DominioResumenResponse(
         int id,
         String nombreDominio,
         int clienteId,
@@ -18,8 +17,6 @@ public record DominioDetalleResponse(
         EstadoRenovacion estadoRenovacion,
         Registrador registrador,
         LocalDate ultimoAviso,
-        FacturacionResponse facturacion,
-        boolean puedeRenovar,
-        List<HistorialDominioResponse> historial
+        boolean puedeRenovar
 ) {
 }

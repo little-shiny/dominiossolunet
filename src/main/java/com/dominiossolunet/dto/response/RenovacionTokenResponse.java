@@ -1,4 +1,4 @@
-package com.dominiossolunet.dto;
+package com.dominiossolunet.dto.response;
 
 import com.dominiossolunet.model.enums.ResultadoValidacion;
 

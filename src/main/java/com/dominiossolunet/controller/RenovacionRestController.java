@@ -1,8 +1,8 @@
 package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.ConfirmacionRenovacionRequest;
-import com.dominiossolunet.dto.RenovacionDominioResponse;
-import com.dominiossolunet.dto.RenovacionTokenResponse;
+import com.dominiossolunet.dto.response.RenovacionDominioResponse;
+import com.dominiossolunet.dto.response.RenovacionTokenResponse;
 import com.dominiossolunet.dto.ResultadoValidacionRec;
 import com.dominiossolunet.model.TokenDominio;
 import com.dominiossolunet.model.enums.ResultadoValidacion;

@@ -2,6 +2,9 @@ package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.*;
 import com.dominiossolunet.dto.response.ClienteCreadoResponse;
+import com.dominiossolunet.dto.response.ClienteDetalleResponse;
+import com.dominiossolunet.dto.response.ClienteResumenResponse;
+import com.dominiossolunet.dto.response.DominioClienteResponse;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.service.ClienteService;
 import org.springframework.http.HttpStatus;
