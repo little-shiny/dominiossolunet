@@ -78,4 +78,8 @@ public class Auditoria {
 
     @Column(length = 45)
     private String ip;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "cambios", columnDefinition = "json")
+    private JsonNode cambios;
 }
