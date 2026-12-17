@@ -1,5 +1,6 @@
 package com.dominiossolunet.controller;
 
+import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
 import com.dominiossolunet.dto.response.DominioDetalleResponse;
 import com.dominiossolunet.dto.response.DominioResumenResponse;
 import com.dominiossolunet.dto.response.FacturacionResponse;
@@ -73,8 +74,11 @@ public class DominioRestController {
 
     @PostMapping("/{id}/renovar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void marcarComoRenovado(@PathVariable int id) {
-        gestionDominioService.marcarComoRenovado(id);
+    public void marcarComoRenovado(
+            @PathVariable int id,
+            @Valid @RequestBody RegistrarRenovacionRequest request
+    ) {
+        gestionDominioService.marcarComoRenovado(id, request);
     }
 
     @PostMapping("/{id}/facturar")
@@ -144,6 +148,34 @@ public class DominioRestController {
     }
 
     private DominioResumenResponse convertirARespuesta(Dominio dominio) {
+
+        List<FacturacionResponse> facturaciones =
+                facturacionService.obtenerFacturaciones(dominio.getId())
+                        .stream()
+                        .map(f -> new FacturacionResponse(
+                                f.getId(),
+                                f.getFechaFactura(),
+                                f.getPeriodicidadMeses(),
+                                f.getFechaFactura().plusMonths(f.getPeriodicidadMeses()),
+                                f.getNota()
+                        ))
+                        .toList();
+
+        FacturacionResponse ultima = facturaciones.isEmpty()
+                ? null
+                : facturaciones.get(0);
+
+        LocalDate ultimaFacturacion = ultima != null
+                ? ultima.fechaFactura()
+                : null;
+
+        LocalDate proximaFacturacion = ultima != null
+                ? ultima.proximaFacturacion()
+                : null;
+
+        boolean pendienteFacturacion = proximaFacturacion == null
+                || !proximaFacturacion.isAfter(LocalDate.now());
+
         return new DominioResumenResponse(
                 dominio.getId(),
                 dominio.getNombreDominio(),
@@ -155,6 +187,10 @@ public class DominioRestController {
                 dominio.getEstadoRenovacion(),
                 dominio.getRegistrador(),
                 dominio.getUltimoAviso(),
-                gestionDominioService.puedeMarcarComoRenovado(dominio.getId()));
+                gestionDominioService.puedeMarcarComoRenovado(dominio.getId()),
+                ultimaFacturacion,
+                proximaFacturacion,
+                pendienteFacturacion
+        );
     }
 }

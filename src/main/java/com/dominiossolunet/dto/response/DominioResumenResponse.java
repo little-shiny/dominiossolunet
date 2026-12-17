@@ -17,6 +17,9 @@ public record DominioResumenResponse(
         EstadoRenovacion estadoRenovacion,
         Registrador registrador,
         LocalDate ultimoAviso,
-        boolean puedeRenovar
+        boolean puedeRenovar,
+        LocalDate ultimaFacturacion,
+        LocalDate proximaFacturacion,
+        boolean pendienteFacturacion
 ) {
 }

@@ -1,8 +1,10 @@
 package com.dominiossolunet.service;
 
 import com.dominiossolunet.dto.request.CrearDominioRequest;
+import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.*;
+import com.dominiossolunet.model.enums.Estado;
 import com.dominiossolunet.model.enums.EstadoAvisoRenovacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
@@ -49,47 +51,74 @@ public class GestionDominioService {
      * se añade una entrada al historial.
      */
     @Transactional
-    public void marcarComoRenovado(int idDominio) {
-
-        Dominio dominio = dominioRepository.findById(idDominio).orElseThrow(() -> new RecursoNoEncontradoException("Dominio no encontrado: " + idDominio));
+    public void marcarComoRenovado(
+            int idDominio,
+            RegistrarRenovacionRequest request
+    ) {
+        Dominio dominio = dominioRepository.findById(idDominio)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Dominio no encontrado: " + idDominio
+                ));
 
         if (dominio.getEstadoRenovacion() == EstadoRenovacion.RENOVADO) {
-
-            throw new IllegalStateException("El dominio ya está marcado como renovado: " + dominio.getNombreDominio());
+            throw new IllegalStateException(
+                    "El dominio ya está marcado como renovado: " + dominio.getNombreDominio()
+            );
         }
 
         if (dominio.getEstadoRenovacion() == EstadoRenovacion.RECHAZADO) {
-
-            throw new IllegalStateException("El cliente ha rechazado la renovación del dominio: " + dominio.getNombreDominio());
+            throw new IllegalStateException(
+                    "El cliente ha rechazado la renovación del dominio: " + dominio.getNombreDominio()
+            );
         }
 
-        TokenDominio ultimoTokenDominio = tokenDominioRepository.findFirstByDominioOrderByIdDesc(dominio).orElseThrow(() -> new IllegalStateException("El dominio no tiene ninguna respuesta de renovación: " + dominio.getNombreDominio()));
+        TokenDominio ultimoTokenDominio = tokenDominioRepository
+                .findFirstByDominioOrderByIdDesc(dominio)
+                .orElseThrow(() -> new IllegalStateException(
+                        "El dominio no tiene ninguna respuesta de renovación: "
+                                + dominio.getNombreDominio()
+                ));
 
-        if (ultimoTokenDominio.getEstadoAvisoRenovacion() != EstadoAvisoRenovacion.CONFIRMADO) {
-
-            throw new IllegalStateException("El cliente no ha confirmado la renovación del dominio: " + dominio.getNombreDominio());
+        if (ultimoTokenDominio.getEstadoAvisoRenovacion()
+                != EstadoAvisoRenovacion.CONFIRMADO) {
+            throw new IllegalStateException(
+                    "El cliente no ha confirmado la renovación del dominio: "
+                            + dominio.getNombreDominio()
+            );
         }
 
-        /*
-         * La renovación se ha realizado realmente en el registrador.
-         */
+        if (request.nuevaFechaExpiracion().isBefore(request.fechaRenovacion())) {
+            throw new IllegalArgumentException(
+                    "La nueva fecha de expiración debe ser posterior a la fecha de renovación"
+            );
+        }
+
+        // Actualizar los datos del dominio
+        dominio.setFechaExpiracion(request.nuevaFechaExpiracion());
         dominio.setEstadoRenovacion(EstadoRenovacion.RENOVADO);
+        dominio.setEstado(Estado.ACTIVO);
 
-        /*
-         * Guardamos explícitamente el dominio actualizado.
-         */
+        // Reiniciar el ciclo de avisos
+        dominio.setUltimoUmbralAvisado(null);
+
         dominioRepository.save(dominio);
 
-        /*
-         * Registramos la operación en el historial.
-         */
+        // Registrar el evento en el historial
         HistorialDominio historial = new HistorialDominio();
-
         historial.setDominio(dominio);
         historial.setTipoEvento(TipoEventoDominio.RENOVACION_REALIZADA);
         historial.setFecha(LocalDateTime.now());
-        historial.setDetalle("Renovación realizada en el registrador");
 
+        String detalle = "Renovación realizada en el registrador. Fecha de renovación: "
+                + request.fechaRenovacion()
+                + ". Nueva fecha de expiración: "
+                + request.nuevaFechaExpiracion();
+
+        if (request.nota() != null && !request.nota().isBlank()) {
+            detalle += ". Nota: " + request.nota().trim();
+        }
+
+        historial.setDetalle(detalle);
         historialDominioRepository.save(historial);
     }
 

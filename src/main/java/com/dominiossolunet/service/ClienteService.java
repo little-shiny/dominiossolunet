@@ -14,6 +14,7 @@ import com.dominiossolunet.repository.FacturacionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -171,11 +172,23 @@ public class ClienteService {
             Dominio dominio,
             List<Facturacion> facturaciones) {
 
-        return facturaciones.stream()
-                .anyMatch(facturacion ->
-                        facturacion.getDominio().getId() == dominio.getId()
-                                && facturacion.getEstadoFacturacion()
-                                == EstadoFacturacion.PENDIENTE_FACTURAR);
+        // Obtener la última facturación registrada para el dominio
+        Facturacion ultimaFacturacion = facturaciones.stream()
+                .filter(f -> f.getDominio().getId() == dominio.getId())
+                .max(java.util.Comparator.comparing(Facturacion::getFechaFactura))
+                .orElse(null);
+
+        // Si nunca se ha facturado, está pendiente
+        if (ultimaFacturacion == null) {
+            return true;
+        }
+
+        // Calcular cuándo corresponde la siguiente facturación
+        LocalDate proximaFacturacion = ultimaFacturacion.getFechaFactura()
+                .plusMonths(ultimaFacturacion.getPeriodicidadMeses());
+
+        // Está pendiente si la fecha ya ha llegado
+        return !proximaFacturacion.isAfter(LocalDate.now());
     }
 
     @Transactional(readOnly = true)
