@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -120,21 +122,25 @@ public class AuditoriaService {
 
         ObjectNode cambios = objectMapper.createObjectNode();
 
-        if (anterior == null || nuevo == null) {
-            return cambios;
-        }
+        JsonNode datosAnteriores = anterior != null
+                ? anterior
+                : objectMapper.createObjectNode();
 
-        Iterator<String> campos = nuevo.fieldNames();
+        JsonNode datosNuevos = nuevo != null
+                ? nuevo
+                : objectMapper.createObjectNode();
 
-        while (campos.hasNext()) {
+        Set<String> campos = new LinkedHashSet<>();
 
-            String campo = campos.next();
+        datosAnteriores.fieldNames().forEachRemaining(campos::add);
+        datosNuevos.fieldNames().forEachRemaining(campos::add);
 
-            JsonNode valorAnterior = anterior.get(campo);
-            JsonNode valorNuevo = nuevo.get(campo);
+        for (String campo : campos) {
 
-            if (valorAnterior == null ||
-                    !valorAnterior.equals(valorNuevo)) {
+            JsonNode valorAnterior = datosAnteriores.path(campo);
+            JsonNode valorNuevo = datosNuevos.path(campo);
+
+            if (!valorAnterior.equals(valorNuevo)) {
 
                 ObjectNode cambio = objectMapper.createObjectNode();
 
