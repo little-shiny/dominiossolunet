@@ -103,17 +103,17 @@ public class ClienteRestController {
 
 
     private ClienteResumenResponse convertirARespuesta(ClienteResumen resumen) {
-        Cliente cliente = resumen.getCliente();
+        Cliente cliente = resumen.cliente();
 
         return new ClienteResumenResponse(
                 cliente.getId(),
                 cliente.getNombre(),
                 cliente.getEmail(),
-                resumen.getTotalDominios(),
-                resumen.getPendientesRenovacion(),
-                resumen.getRenovados(),
-                resumen.getRechazados(),
-                resumen.getPendientesFacturacion()
+                resumen.totalDominios(),
+                resumen.pendientesRenovacion(),
+                resumen.renovados(),
+                resumen.rechazados(),
+                resumen.pendientesFacturacion()
         );
     }
 }

@@ -163,7 +163,7 @@ public class DominioRestController {
 
         FacturacionResponse ultima = facturaciones.isEmpty()
                 ? null
-                : facturaciones.get(0);
+                : facturaciones.getFirst();
 
         LocalDate ultimaFacturacion = ultima != null
                 ? ultima.fechaFactura()

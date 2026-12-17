@@ -6,7 +6,6 @@ import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.Cliente;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.Facturacion;
-import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.repository.ClienteRepository;
 import com.dominiossolunet.repository.DominioRepository;

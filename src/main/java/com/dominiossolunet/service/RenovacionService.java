@@ -12,8 +12,7 @@ import com.dominiossolunet.repository.DominioRepository;
 import com.dominiossolunet.repository.HistorialDominioRepository;
 import com.dominiossolunet.utils.RenovacionUrlBuilder;
 import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +28,7 @@ import java.util.stream.Collectors;
 
 /**
  * Procesa los avisos de renovación de los dominios próximos a expirar.
- *
+ * <p>
  * El proceso:
  * 1. Busca los dominios dentro del mayor umbral configurado.
  * 2. Ignora los dominios ya expirados.
@@ -43,9 +42,9 @@ import java.util.stream.Collectors;
  * 9. Informa al administrador de los posibles errores de envío.
  */
 
+@Slf4j
 @Service
 public class RenovacionService {
-    private static final Logger logger = LoggerFactory.getLogger(RenovacionService.class);
     private final DominioRepository dominioRepository; // Es final porque va en el constructor
     private final TokenService tokenService;  //idem
     private final EmailService emailService;
@@ -80,7 +79,6 @@ public class RenovacionService {
 
     /**
      * Procesa los avisos de renovación de los dominios próximos a expirar.
-     *
      * El proceso:
      * 1. Busca los dominios dentro del mayor umbral configurado.
      * 2. Ignora los dominios ya expirados.
@@ -96,7 +94,7 @@ public class RenovacionService {
 
     @Transactional
     public void procesarAvisos() {
-        logger.info("Inicio del proceso de avisos");
+        log.info("Inicio del proceso de avisos");
 
         List<ErrorEnvioEmail> erroresEnvio = new ArrayList<>();
 
@@ -117,7 +115,7 @@ public class RenovacionService {
                 // Se agrupan los dominios que necesitan un aviso por cliente
                 .collect(Collectors.groupingBy(Dominio::getCliente));
 
-        logger.info("Clientes con dominios por avisar: {}", dominiosPorCliente.size());
+        log.info("Clientes con dominios por avisar: {}", dominiosPorCliente.size());
 
         /* Se genera un único token por cliente
          * De esta forma si un cliente tiene varios dominios próximos a expirar recibirá un aviso único con todos ellos
@@ -127,11 +125,11 @@ public class RenovacionService {
             Cliente cliente = entrada.getKey();
             List<Dominio> dominios = entrada.getValue();
 
-            logger.info("Procesando cliente {} con {} dominios pendientes", cliente.getNombre(), dominios.size());
+            log.info("Procesando cliente {} con {} dominios pendientes", cliente.getNombre(), dominios.size());
 
             TokenCliente token = tokenService.generarToken(cliente, dominios);
 
-            logger.info("Token generado para el cliente {}", cliente.getNombre());
+            log.info("Token generado para el cliente {}", cliente.getNombre());
 
             // Creación de la url de la renovación
             String urlRenovacion = renovacionUrlBuilder.construirUrlConfirmacion(token.getToken());
@@ -144,7 +142,7 @@ public class RenovacionService {
 
             } else {
 
-                logger.error(
+                log.error(
                         "No se pudo enviar el aviso de renovación al cliente {}: {}",
                         cliente.getEmail(),
                         resultado.mensajeError()
@@ -163,9 +161,9 @@ public class RenovacionService {
         ResultadoEnvioEmail resultadoInforme = emailService.enviarInformeRenovacion(erroresEnvio);
 
         if (resultadoInforme.enviado()) {
-            logger.info("Informe de renovación enviado correctamente al administrador");
+            log.info("Informe de renovación enviado correctamente al administrador");
         } else {
-            logger.error("No se pudo enviar el informe al administrador - {}", resultadoInforme.mensajeError());
+            log.error("No se pudo enviar el informe al administrador - {}", resultadoInforme.mensajeError());
         }
     }
 

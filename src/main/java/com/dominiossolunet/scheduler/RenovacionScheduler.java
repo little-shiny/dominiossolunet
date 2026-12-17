@@ -1,15 +1,13 @@
 package com.dominiossolunet.scheduler;
 
 import com.dominiossolunet.service.RenovacionService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class RenovacionScheduler {
-
-    private static final Logger logger = LoggerFactory.getLogger(RenovacionScheduler.class);
 
     private final RenovacionService renovacionService;
 
@@ -20,9 +18,9 @@ public class RenovacionScheduler {
     @Scheduled(cron = "${renovacion.scheduler.cron}")
     public void ejecutarRenovaciones(){
 
-        logger.info("Inicio del scheduler de las renovaciones");
+        log.info("Inicio del scheduler de las renovaciones");
         renovacionService.procesarAvisos();
 
-        logger.info("Fin del scheduler de renovaciones");
+        log.info("Fin del scheduler de renovaciones");
     }
 }

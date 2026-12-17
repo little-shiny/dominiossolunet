@@ -5,20 +5,16 @@ import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.Facturacion;
 import com.dominiossolunet.model.HistorialDominio;
-import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
 import com.dominiossolunet.repository.DominioRepository;
 import com.dominiossolunet.repository.FacturacionRepository;
 import com.dominiossolunet.repository.HistorialDominioRepository;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Slf4j
 @Service
 public class FacturacionService {
 

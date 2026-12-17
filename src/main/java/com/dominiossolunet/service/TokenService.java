@@ -15,8 +15,7 @@ import com.dominiossolunet.repository.HistorialDominioRepository;
 import com.dominiossolunet.repository.TokenClienteRepository;
 import com.dominiossolunet.repository.TokenDominioRepository;
 import jakarta.annotation.Nonnull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,10 +30,9 @@ import java.util.UUID;
  * Servicio encargado de la gestión de los tokens de renovación
  * y de las respuestas de los clientes a los avisos de renovación.
  */
+@Slf4j
 @Service
 public class TokenService {
-
-    private static final Logger logger = LoggerFactory.getLogger(TokenService.class);
 
     private final TokenClienteRepository tokenClienteRepository;
     private final TokenDominioRepository tokenDominioRepository;
@@ -106,7 +104,7 @@ public class TokenService {
 
         tokenCliente = tokenClienteRepository.save(tokenCliente);
 
-        logger.info("TokenCliente guardado correctamente para el cliente {}", cliente.getNombre());
+        log.info("TokenCliente guardado correctamente para el cliente {}", cliente.getNombre());
 
         for (Dominio dominio : dominios) {
 
@@ -119,7 +117,7 @@ public class TokenService {
             tokenDominioRepository.save(tokenDominio);
         }
 
-        logger.info("Añadidos {} TokenDominio al cliente {}", dominios.size(), cliente.getNombre());
+        log.info("Añadidos {} TokenDominio al cliente {}", dominios.size(), cliente.getNombre());
 
         return tokenCliente;
     }
@@ -173,7 +171,7 @@ public class TokenService {
 
         tokenCliente.setUsado(true);
 
-        logger.info("Token marcado como usado para el cliente {}", tokenCliente.getCliente().getNombre());
+        log.info("Token marcado como usado para el cliente {}", tokenCliente.getCliente().getNombre());
     }
 
     /**
@@ -223,7 +221,7 @@ public class TokenService {
 
         LocalDateTime ahora = LocalDateTime.now();
 
-        logger.info("Procesando respuesta del cliente {}. Dominios marcados: {}", token.getCliente().getNombre(), idsDominiosMarcados.size());
+        log.info("Procesando respuesta del cliente {}. Dominios marcados: {}", token.getCliente().getNombre(), idsDominiosMarcados.size());
 
         for (TokenDominio tokenDominio : tokenDominioList) {
 
@@ -253,7 +251,7 @@ public class TokenService {
                  */
                 dominio.setEstadoRenovacion(EstadoRenovacion.PENDIENTE_RENOVACION);
 
-                logger.info("El cliente ha aceptado renovar el dominio {}", dominio.getNombreDominio());
+                log.info("El cliente ha aceptado renovar el dominio {}", dominio.getNombreDominio());
 
             } else {
 
@@ -264,7 +262,7 @@ public class TokenService {
                  */
                 dominio.setEstadoRenovacion(EstadoRenovacion.RECHAZADO);
 
-                logger.info("El cliente ha rechazado renovar el dominio {}", dominio.getNombreDominio());
+                log.info("El cliente ha rechazado renovar el dominio {}", dominio.getNombreDominio());
             }
 
             /*
