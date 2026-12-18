@@ -179,7 +179,12 @@ public class ClienteService {
 
         // Si nunca se ha facturado, está pendiente
         if (ultimaFacturacion == null) {
-            return true;
+            return false;
+        }
+
+        Integer periodicidad = ultimaFacturacion.getPeriodicidadMeses();
+        if(periodicidad == null || periodicidad <= 0){
+            return false;
         }
 
         // Calcular cuándo corresponde la siguiente facturación

@@ -40,29 +40,42 @@ public class DominioRestController {
         String texto = busqueda == null ? "" : busqueda.trim().toLowerCase(Locale.ROOT);
 
         return gestionDominioService.obtenerTodosLosDominios().stream().filter(d ->
-                texto.isBlank() || d.getNombreDominio().toLowerCase(Locale.ROOT).contains(texto) ||
-                d.getCliente().getNombre().toLowerCase(Locale.ROOT).contains(texto) ||
-                d.getCliente().getEmail().toLowerCase(Locale.ROOT).contains(texto))
-                    .filter(d -> clienteId == null || d.getCliente().getId() == clienteId)
-                    .filter(d -> estado == null || d.getEstado() == estado)
-                    .filter(d -> estadoRenovacion == null || d.getEstadoRenovacion() == estadoRenovacion)
-                    .filter(d -> registrador == null || d.getRegistrador() == registrador)
-                    .filter(d -> cumpleFiltroExpiracion(d, expiracion, hoy))
-                    .map(this::convertirARespuesta).toList();
+                        texto.isBlank() || d.getNombreDominio().toLowerCase(Locale.ROOT).contains(texto) ||
+                                d.getCliente().getNombre().toLowerCase(Locale.ROOT).contains(texto) ||
+                                d.getCliente().getEmail().toLowerCase(Locale.ROOT).contains(texto))
+                .filter(d -> clienteId == null || d.getCliente().getId() == clienteId)
+                .filter(d -> estado == null || d.getEstado() == estado)
+                .filter(d -> estadoRenovacion == null || d.getEstadoRenovacion() == estadoRenovacion)
+                .filter(d -> registrador == null || d.getRegistrador() == registrador)
+                .filter(d -> cumpleFiltroExpiracion(d, expiracion, hoy))
+                .map(this::convertirARespuesta).toList();
     }
 
     @GetMapping("/{id}")
     public DominioDetalleResponse detalleDominio(@PathVariable int id) {
         Dominio dominio = gestionDominioService.obtenerDominio(id);
 
-        List<FacturacionResponse> facturaciones = facturacionService.obtenerFacturaciones(id)
-                .stream()
-                .map(f -> new FacturacionResponse(
-                        f.getId(),
-                        f.getFechaFactura(),
-                        f.getPeriodicidadMeses(),
-                        f.getFechaFactura().plusMonths(f.getPeriodicidadMeses()),
-                        f.getNota())).toList();
+        List<FacturacionResponse> facturaciones =
+                facturacionService.obtenerFacturaciones(id)
+                        .stream()
+                        .map(f -> {
+
+                            Integer periodicidad = f.getPeriodicidadMeses();
+
+                            LocalDate proxima = periodicidad != null && periodicidad > 0
+                                    && f.getFechaFactura() != null
+                                    ? f.getFechaFactura().plusMonths(periodicidad)
+                                    : null;
+
+                            return new FacturacionResponse(
+                                    f.getId(),
+                                    f.getFechaFactura(),
+                                    periodicidad,
+                                    proxima,
+                                    f.getNota()
+                            );
+                        })
+                        .toList();
 
         List<HistorialDominioResponse> historial = gestionDominioService.obtenerHistorial(id)
                 .stream().map(evento -> new HistorialDominioResponse(
@@ -162,13 +175,23 @@ public class DominioRestController {
         List<FacturacionResponse> facturaciones =
                 facturacionService.obtenerFacturaciones(dominio.getId())
                         .stream()
-                        .map(f -> new FacturacionResponse(
-                                f.getId(),
-                                f.getFechaFactura(),
-                                f.getPeriodicidadMeses(),
-                                f.getFechaFactura().plusMonths(f.getPeriodicidadMeses()),
-                                f.getNota()
-                        ))
+                        .map(f -> {
+
+                            Integer periodicidad = f.getPeriodicidadMeses();
+
+                            LocalDate proxima = periodicidad != null && periodicidad > 0
+                                    && f.getFechaFactura() != null
+                                    ? f.getFechaFactura().plusMonths(periodicidad)
+                                    : null;
+
+                            return new FacturacionResponse(
+                                    f.getId(),
+                                    f.getFechaFactura(),
+                                    periodicidad,
+                                    proxima,
+                                    f.getNota()
+                            );
+                        })
                         .toList();
 
         FacturacionResponse ultima = facturaciones.isEmpty()
