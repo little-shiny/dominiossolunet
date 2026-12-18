@@ -20,12 +20,11 @@ public class Facturacion {
     @NotNull
     private int id;
 
+    @Enumerated(EnumType.STRING)
     private EstadoFacturacion estadoFacturacion;
 
-    @NotNull
     private LocalDate fechaFactura;
 
-    @NotNull
     private Integer periodicidadMeses;
 
     @ManyToOne(fetch = FetchType.LAZY)

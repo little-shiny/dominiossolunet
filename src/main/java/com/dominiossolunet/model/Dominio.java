@@ -37,6 +37,7 @@ public class Dominio {
     private String nombreDominio;
 
     @NotNull
+    @Enumerated(EnumType.STRING)
     private Registrador registrador;
 
     // dice cuando fue el último envio y se usa para detectar si hay algún error en el cron.
