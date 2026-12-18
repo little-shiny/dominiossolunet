@@ -1,7 +1,6 @@
 package com.dominiossolunet.dto.request;
 
 import jakarta.validation.constraints.NotNull;
-
 import java.time.LocalDate;
 
 public record RegistrarRenovacionRequest(
@@ -12,7 +11,8 @@ public record RegistrarRenovacionRequest(
         @NotNull(message = "La nueva fecha de expiración es obligatoria")
         LocalDate nuevaFechaExpiracion,
 
-        String nota
+        String nota,
 
-) {
-}
+        boolean confirmarRenovacionRechazada
+
+) {}

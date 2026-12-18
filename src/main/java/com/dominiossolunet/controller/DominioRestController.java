@@ -1,6 +1,7 @@
 package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
+import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.dto.response.DominioDetalleResponse;
 import com.dominiossolunet.dto.response.DominioResumenResponse;
 import com.dominiossolunet.dto.response.FacturacionResponse;
@@ -117,6 +118,15 @@ public class DominioRestController {
                         f.getNota()
                 ))
                 .toList();
+    }
+
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void actualizarDominio(
+            @PathVariable int id,
+            @Valid @RequestBody CrearDominioRequest request
+    ) {
+        gestionDominioService.actualizarDominio(id, request);
     }
 
     private boolean cumpleFiltroExpiracion(

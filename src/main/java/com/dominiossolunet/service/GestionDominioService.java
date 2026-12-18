@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@Transactional(readOnly=true)
+@Transactional(readOnly = true)
 public class GestionDominioService {
 
     private final DominioRepository dominioRepository;
@@ -66,24 +66,10 @@ public class GestionDominioService {
             );
         }
 
-        if (dominio.getEstadoRenovacion() == EstadoRenovacion.RECHAZADO) {
+        if (dominio.getEstadoRenovacion() == EstadoRenovacion.RECHAZADO && !request.confirmarRenovacionRechazada()
+        ) {
             throw new IllegalStateException(
-                    "El cliente ha rechazado la renovación del dominio: " + dominio.getNombreDominio()
-            );
-        }
-
-        TokenDominio ultimoTokenDominio = tokenDominioRepository
-                .findFirstByDominioOrderByIdDesc(dominio)
-                .orElseThrow(() -> new IllegalStateException(
-                        "El dominio no tiene ninguna respuesta de renovación: "
-                                + dominio.getNombreDominio()
-                ));
-
-        if (ultimoTokenDominio.getEstadoAvisoRenovacion()
-                != EstadoAvisoRenovacion.CONFIRMADO) {
-            throw new IllegalStateException(
-                    "El cliente no ha confirmado la renovación del dominio: "
-                            + dominio.getNombreDominio()
+                    "El cliente ha rechazado la renovación. Se necesita confirmación administrativa."
             );
         }
 
