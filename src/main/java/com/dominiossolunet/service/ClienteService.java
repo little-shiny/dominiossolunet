@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -171,27 +172,35 @@ public class ClienteService {
             Dominio dominio,
             List<Facturacion> facturaciones) {
 
-        // Obtener la última facturación registrada para el dominio
-        Facturacion ultimaFacturacion = facturaciones.stream()
+        // Obtener las facturaciones válidas del dominio
+        List<Facturacion> facturacionesDominio = facturaciones.stream()
+                .filter(f -> f.getDominio() != null)
                 .filter(f -> f.getDominio().getId() == dominio.getId())
-                .max(java.util.Comparator.comparing(Facturacion::getFechaFactura))
-                .orElse(null);
+                .filter(f -> f.getFechaFactura() != null)
+                .toList();
 
         // Si nunca se ha facturado, está pendiente
-        if (ultimaFacturacion == null) {
-            return false;
+        if (facturacionesDominio.isEmpty()) {
+            return true;
         }
+
+        // Obtener la última facturación
+        Facturacion ultimaFacturacion = facturacionesDominio.stream()
+                .max(Comparator.comparing(Facturacion::getFechaFactura))
+                .orElseThrow();
 
         Integer periodicidad = ultimaFacturacion.getPeriodicidadMeses();
-        if(periodicidad == null || periodicidad <= 0){
+
+        // Sin periodicidad válida no podemos calcular la siguiente factura
+        if (periodicidad == null || periodicidad <= 0) {
             return false;
         }
 
-        // Calcular cuándo corresponde la siguiente facturación
-        LocalDate proximaFacturacion = ultimaFacturacion.getFechaFactura()
-                .plusMonths(ultimaFacturacion.getPeriodicidadMeses());
+        // Calcular siguiente facturación
+        LocalDate proximaFacturacion = ultimaFacturacion
+                .getFechaFactura()
+                .plusMonths(periodicidad);
 
-        // Está pendiente si la fecha ya ha llegado
         return !proximaFacturacion.isAfter(LocalDate.now());
     }
 
