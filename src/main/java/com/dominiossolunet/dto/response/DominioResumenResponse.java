@@ -1,6 +1,7 @@
 package com.dominiossolunet.dto.response;
 
 import com.dominiossolunet.model.enums.Estado;
+import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.Registrador;
 
@@ -20,6 +21,7 @@ public record DominioResumenResponse(
         boolean puedeRenovar,
         LocalDate ultimaFacturacion,
         LocalDate proximaFacturacion,
+        EstadoFacturacion estadoFacturacion,
         boolean pendienteFacturacion
 ) {
 }

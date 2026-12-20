@@ -8,6 +8,7 @@ import com.dominiossolunet.dto.response.FacturacionResponse;
 import com.dominiossolunet.dto.response.HistorialDominioResponse;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.enums.Estado;
+import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.Registrador;
 import com.dominiossolunet.service.FacturacionService;
@@ -176,7 +177,6 @@ public class DominioRestController {
                 facturacionService.obtenerFacturaciones(dominio.getId())
                         .stream()
                         .map(f -> {
-
                             Integer periodicidad = f.getPeriodicidadMeses();
 
                             LocalDate proxima = periodicidad != null && periodicidad > 0
@@ -194,16 +194,27 @@ public class DominioRestController {
                         })
                         .toList();
 
-        FacturacionResponse ultima = facturaciones.isEmpty()
-                ? null
-                : facturaciones.getFirst();
+        // Última facturación
+        var facturacionesEntidad =
+                facturacionService.obtenerFacturaciones(dominio.getId());
+
+        var ultima = facturacionesEntidad.stream()
+                .findFirst()
+                .orElse(null);
 
         LocalDate ultimaFacturacion = ultima != null
-                ? ultima.fechaFactura()
+                ? ultima.getFechaFactura()
                 : null;
 
         LocalDate proximaFacturacion = ultima != null
-                ? ultima.proximaFacturacion()
+                && ultima.getPeriodicidadMeses() != null
+                && ultima.getPeriodicidadMeses() > 0
+                && ultima.getFechaFactura() != null
+                ? ultima.getFechaFactura().plusMonths(ultima.getPeriodicidadMeses())
+                : null;
+
+        EstadoFacturacion estadoFacturacion = ultima != null
+                ? ultima.getEstadoFacturacion()
                 : null;
 
         boolean pendienteFacturacion = proximaFacturacion == null
@@ -223,6 +234,7 @@ public class DominioRestController {
                 gestionDominioService.puedeMarcarComoRenovado(dominio.getId()),
                 ultimaFacturacion,
                 proximaFacturacion,
+                estadoFacturacion,
                 pendienteFacturacion
         );
     }
