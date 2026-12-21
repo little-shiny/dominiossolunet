@@ -6,5 +6,5 @@ public record AvisoRenovacionAdminResponse(Integer id,Integer clienteId,String c
  LocalDateTime fechaCreacion,LocalDateTime fechaEnvio,LocalDateTime fechaExpiracionToken,LocalDateTime fechaRespuesta,
  Integer umbral,String tipo,String estado,String mensajeError,int totalDominios,long aceptados,long rechazados,long pendientes,
  List<DominioAviso> dominios) {
- public record DominioAviso(Integer id,String nombreDominio,LocalDate fechaExpiracion,String respuesta) {}
+ public record DominioAviso(Integer id,String nombreDominio,LocalDate fechaExpiracion,String respuesta,Integer umbral) {}
 }
