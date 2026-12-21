@@ -61,7 +61,7 @@ public class AvisoRenovacionService {
   aviso.setCliente(cliente);aviso.setEmailDestino(cliente.getEmail());aviso.setTokenHash(hash(token));
   aviso.setFechaCreacion(ahora);aviso.setFechaExpiracionToken(ahora.plusDays(diasExpiracion));
   aviso.setUmbral(umbral);aviso.setTipo(tipo);aviso.setEstado(EstadoAviso.PENDIENTE_ENVIO);
-  for(Dominio d:lote){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);ad.setUmbral(tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral);aviso.getDominios().add(ad);}
+  for(Dominio d:lote){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);ad.setUmbral(tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):(tipo==TipoAviso.REENVIO?d.getUltimoUmbralAvisado():umbral));aviso.getDominios().add(ad);}
   avisos.saveAndFlush(aviso);
   var resultado=email.enviarAvisoRenovacion(cliente,lote,urlBuilder.construirUrlConfirmacion(token));
   aviso.setEstado(resultado.enviado()?EstadoAviso.ENVIADO:EstadoAviso.ERROR);
@@ -70,8 +70,7 @@ public class AvisoRenovacionService {
   if(resultado.enviado()){
    for(Dominio d:lote){
     d.setEstado(Estado.AVISO_ENVIADO);d.setUltimoAviso(LocalDate.now());
-    Integer umbralDominio=tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral;
-    if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);
+    if(tipo==TipoAviso.AUTOMATICO){Integer umbralDominio=calcularUmbral(d);if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);}
     HistorialDominio h=new HistorialDominio();h.setDominio(d);h.setFecha(LocalDateTime.now());
     h.setTipoEvento(TipoEventoDominio.AVISO_RENOVACION_ENVIADO);h.setDetalle("Aviso de renovación enviado a "+cliente.getEmail());historial.save(h);
    }
