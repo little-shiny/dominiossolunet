@@ -15,7 +15,7 @@ public class SecurityConfig {
   var csrfRepository=CookieCsrfTokenRepository.withHttpOnlyFalse();
   csrfRepository.setCookieCustomizer(cookie->cookie.path("/").sameSite("Lax"));
   http.cors(cors->cors.configurationSource(corsConfigurationSource))
-   .csrf(csrf->csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
+   .csrf(csrf->csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())\n    .ignoringRequestMatchers("/api/renovaciones/confirmar"))
    .authorizeHttpRequests(auth->auth
     .requestMatchers("/auth/csrf","/login","/api/renovaciones/validar","/api/renovaciones/confirmar").permitAll()
     .requestMatchers("/api/renovaciones/admin/**").authenticated()
