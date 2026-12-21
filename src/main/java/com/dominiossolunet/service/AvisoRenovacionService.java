@@ -56,7 +56,7 @@ public class AvisoRenovacionService {
   aviso.setCliente(cliente);aviso.setEmailDestino(cliente.getEmail());aviso.setTokenHash(hash(token));
   aviso.setFechaCreacion(ahora);aviso.setFechaExpiracionToken(ahora.plusDays(diasExpiracion));
   aviso.setUmbral(umbral);aviso.setTipo(tipo);aviso.setEstado(EstadoAviso.PENDIENTE_ENVIO);
-  for(Dominio d:seleccionados){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);aviso.getDominios().add(ad);}
+  for(Dominio d:seleccionados){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);ad.setUmbral(tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral);aviso.getDominios().add(ad);}
   avisos.saveAndFlush(aviso);
   var resultado=email.enviarAvisoRenovacion(cliente,seleccionados,urlBuilder.construirUrlConfirmacion(token));
   aviso.setEstado(resultado.enviado()?EstadoAviso.ENVIADO:EstadoAviso.ERROR);
@@ -65,7 +65,8 @@ public class AvisoRenovacionService {
   if(resultado.enviado()){
    for(Dominio d:seleccionados){
     d.setEstado(Estado.AVISO_ENVIADO);d.setUltimoAviso(LocalDate.now());
-    if(umbral!=null)d.setUltimoUmbralAvisado(umbral);
+    Integer umbralDominio=tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral;
+    if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);
     HistorialDominio h=new HistorialDominio();h.setDominio(d);h.setFecha(LocalDateTime.now());
     h.setTipoEvento(TipoEventoDominio.AVISO_RENOVACION_ENVIADO);h.setDetalle("Aviso de renovación enviado a "+cliente.getEmail());historial.save(h);
    }
@@ -142,6 +143,11 @@ public class AvisoRenovacionService {
   long re=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.RECHAZA).count();
   long pe=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.PENDIENTE).count();
   return new AvisoRenovacionAdminResponse(a.getId(),a.getCliente().getId(),a.getCliente().getNombre(),a.getEmailDestino(),a.getFechaCreacion(),a.getFechaEnvio(),a.getFechaExpiracionToken(),a.getFechaRespuesta(),a.getUmbral(),a.getTipo().name(),a.getEstado().name(),a.getMensajeError(),a.getDominios().size(),ac,re,pe,a.getDominios().stream().map(d->new AvisoRenovacionAdminResponse.DominioAviso(d.getDominio().getId(),d.getDominio().getNombreDominio(),d.getDominio().getFechaExpiracion(),d.getRespuesta().name())).toList());
+ }
+ private Integer calcularUmbral(Dominio d){
+  if(d.getFechaExpiracion()==null)return null;
+  long dias=ChronoUnit.DAYS.between(LocalDate.now(),d.getFechaExpiracion());
+  return umbrales.stream().filter(u->u>=dias).min(Integer::compareTo).orElse(null);
  }
  private static String hash(String token){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
  private static String truncar(String s){return s==null?null:s.substring(0,Math.min(2000,s.length()));}
