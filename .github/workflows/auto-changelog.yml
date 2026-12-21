@@ -20,19 +20,27 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Instalar librería oficial de Groq
+        run: pip install groq
+
       - name: Redactar cambio con Groq y actualizar CHANGELOG.md
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           python3 - << 'EOF'
-          import os, subprocess, urllib.request, json
+          import os, subprocess
           from datetime import date
+          from groq import Groq
 
+          # 1. Obtiene el mensaje del último commit y los archivos tocados
           commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%B"]).decode("utf-8").strip()
           try:
               diff_stat = subprocess.check_output(["git", "diff", "--stat", "HEAD~1", "HEAD"]).decode("utf-8").strip()
           except Exception:
               diff_stat = "Primer commit del repositorio"
+
+          # 2. Llama a Groq usando su SDK oficial (sin URLs manuales)
+          client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
           prompt = f"""Eres un redactor técnico. Convierte este commit de Git en una entrada clara y profesional en español para un CHANGELOG.md.
           Devuelve ÚNICAMENTE la línea o líneas en formato viñeta (- ) empezando por [Añadido], [Mejorado] o [Corregido]. Sin saludos ni explicaciones extra.
@@ -40,30 +48,15 @@ jobs:
           Mensaje del commit: {commit_msg}
           Archivos modificados: {diff_stat}"""
 
-          api_key = os.environ.get("GROQ_API_KEY", "")
-          data = json.dumps({
-              "model": "llama-3.3-70b-versatile",
-              "messages": [{"role": "user", "content": prompt}],
-              "temperature": 0.2
-          }).encode("utf-8")
-
-          host = "api" + "." + "groq.com"
-          url_groq = f"https://{host}/openai/v1/chat/completions"
-
-          req = urllib.request.Request(
-              url_groq,
-              data=data,
-              headers={
-                  "Content-Type": "application/json",
-                  "Authorization": f"Bearer {api_key}",
-                  "User-Agent": "GitHub-Actions-Changelog-Bot"
-              }
+          chat = client.chat.completions.create(
+              model="llama-3.3-70b-versatile",
+              messages=[{"role": "user", "content": prompt}],
+              temperature=0.2
           )
 
-          with urllib.request.urlopen(req) as res:
-              respuesta = json.loads(res.read().decode("utf-8"))
-              nueva_linea = respuesta["choices"][0]["message"]["content"].strip()
+          nueva_linea = chat.choices[0].message.content.strip()
 
+          # 3. Añade el cambio al principio de CHANGELOG.md
           fecha = date.today().strftime("%Y-%m-%d")
           archivo = "CHANGELOG.md"
           contenido_previo = ""
