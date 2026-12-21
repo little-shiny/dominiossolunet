@@ -47,18 +47,23 @@ public class AvisoRenovacionService {
  public ResultadoEnvio enviar(Cliente cliente,List<Dominio> seleccionados,Integer umbral,TipoAviso tipo){
   byte[] bytes=new byte[32];random.nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-  Set<Integer> ids=seleccionados.stream().map(Dominio::getId).collect(Collectors.toSet());
-  avisos.findByClienteIdAndEstadoIn(cliente.getId(),List.of(EstadoAviso.PENDIENTE_ENVIO,EstadoAviso.ENVIADO))
-   .stream().filter(a->a.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId())))
+  List<Dominio> lote=new ArrayList<>(seleccionados);
+  Set<Integer> ids=lote.stream().map(Dominio::getId).collect(Collectors.toSet());
+  List<AvisoRenovacion> avisosActivos=avisos.findByClienteIdAndEstadoIn(cliente.getId(),List.of(EstadoAviso.PENDIENTE_ENVIO,EstadoAviso.ENVIADO));
+  for(AvisoRenovacion anterior:avisosActivos){
+   boolean solapa=anterior.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId()));
+   if(solapa) for(AvisoRenovacionDominio ad:anterior.getDominios()) if(ids.add(ad.getDominio().getId())) lote.add(ad.getDominio());
+  }
+  avisosActivos.stream().filter(a->a.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId())))
    .forEach(a->a.setEstado(EstadoAviso.SUSTITUIDO));
   AvisoRenovacion aviso=new AvisoRenovacion();
   LocalDateTime ahora=LocalDateTime.now();
   aviso.setCliente(cliente);aviso.setEmailDestino(cliente.getEmail());aviso.setTokenHash(hash(token));
   aviso.setFechaCreacion(ahora);aviso.setFechaExpiracionToken(ahora.plusDays(diasExpiracion));
   aviso.setUmbral(umbral);aviso.setTipo(tipo);aviso.setEstado(EstadoAviso.PENDIENTE_ENVIO);
-  for(Dominio d:seleccionados){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);ad.setUmbral(tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral);aviso.getDominios().add(ad);}
+  for(Dominio d:lote){AvisoRenovacionDominio ad=new AvisoRenovacionDominio();ad.setAviso(aviso);ad.setDominio(d);ad.setUmbral(tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral);aviso.getDominios().add(ad);}
   avisos.saveAndFlush(aviso);
-  var resultado=email.enviarAvisoRenovacion(cliente,seleccionados,urlBuilder.construirUrlConfirmacion(token));
+  var resultado=email.enviarAvisoRenovacion(cliente,lote,urlBuilder.construirUrlConfirmacion(token));
   aviso.setEstado(resultado.enviado()?EstadoAviso.ENVIADO:EstadoAviso.ERROR);
   aviso.setFechaEnvio(resultado.enviado()?LocalDateTime.now():null);
   aviso.setMensajeError(resultado.enviado()?null:truncar(resultado.mensajeError()));
