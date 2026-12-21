@@ -1,0 +1,88 @@
+name: Auto Changelog
+
+on:
+  push:
+    branches: [ main ] # Cambia 'main' por 'master' si es tu rama principal
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar-changelog:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Redactar cambio con Groq y actualizar CHANGELOG.md
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python3 -c '
+          import os, subprocess, urllib.request, json
+          from datetime import date
+
+          # 1. Obtiene el mensaje del último commit y los archivos tocados
+          commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%B"]).decode("utf-8").strip()
+          try:
+              diff_stat = subprocess.check_output(["git", "diff", "--stat", "HEAD~1", "HEAD"]).decode("utf-8").strip()
+          except Exception:
+              diff_stat = "Primer commit del repositorio"
+
+          # 2. Prepara la petición a Groq (Llama 3.3 70B)
+          prompt = f"""Eres un redactor técnico. Convierte este commit de Git en una entrada clara y profesional en español para un CHANGELOG.md.
+          Devuelve ÚNICAMENTE la línea o líneas en formato viñeta (- ) empezando por [Añadido], [Mejorado] o [Corregido]. Sin saludos ni explicaciones extra.
+
+          Mensaje del commit: {commit_msg}
+          Archivos modificados: {diff_stat}"""
+
+          data = json.dumps({
+              "model": "llama-3.3-70b-versatile",
+              "messages": [{"role": "user", "content": prompt}],
+              "temperature": 0.2
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              "https://api.groq.com/openai/v1/chat/completions",
+              data=data,
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": f"Bearer {os.environ[\"GROQ_API_KEY\"]}",
+                  "User-Agent": "GitHub-Actions-Changelog-Bot"
+              }
+          )
+
+          with urllib.request.urlopen(req) as res:
+              respuesta = json.loads(res.read().decode("utf-8"))
+              nueva_linea = respuesta["choices"][0]["message"]["content"].strip()
+
+          # 3. Añade el cambio al principio de CHANGELOG.md
+          fecha = date.today().strftime("%Y-%m-%d")
+          archivo = "CHANGELOG.md"
+          contenido_previo = ""
+
+          if os.path.exists(archivo):
+              with open(archivo, "r", encoding="utf-8") as f:
+                  contenido_previo = f.read()
+
+          cabecera = f"## [{fecha}]\n"
+          if cabecera in contenido_previo:
+              nuevo_contenido = contenido_previo.replace(cabecera, f"{cabecera}{nueva_linea}\n", 1)
+          else:
+              nuevo_contenido = f"# Changelog\n\n{cabecera}{nueva_linea}\n\n" + contenido_previo.replace("# Changelog\n\n", "")
+
+          with open(archivo, "w", encoding="utf-8") as f:
+              f.write(nuevo_contenido)
+          '
+
+      - name: Guardar cambios en el repositorio
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "Agente Changelog Groq"
+          git add CHANGELOG.md
+          git commit -m "docs: actualizar CHANGELOG.md [skip ci]"
+          git push
