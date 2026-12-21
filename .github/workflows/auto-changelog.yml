@@ -47,7 +47,9 @@ jobs:
               "temperature": 0.2
           }).encode("utf-8")
 
-          url_groq = "https://groq.com" + "/openai/v1/chat/completions"
+                    host = "api" + "." + "groq.com"
+          url_groq = f"https://{host}/openai/v1/chat/completions"
+
           req = urllib.request.Request(
               url_groq,
               data=data,
@@ -56,6 +58,8 @@ jobs:
                   "Authorization": f"Bearer {api_key}",
                   "User-Agent": "GitHub-Actions-Changelog-Bot"
               }
+          )
+
           )
 
           with urllib.request.urlopen(req) as res:
