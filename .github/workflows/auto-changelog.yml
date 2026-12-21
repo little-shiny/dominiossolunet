@@ -28,14 +28,12 @@ jobs:
           import os, subprocess, urllib.request, json
           from datetime import date
 
-          # 1. Obtiene el mensaje del último commit y los archivos tocados
           commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%B"]).decode("utf-8").strip()
           try:
               diff_stat = subprocess.check_output(["git", "diff", "--stat", "HEAD~1", "HEAD"]).decode("utf-8").strip()
           except Exception:
               diff_stat = "Primer commit del repositorio"
 
-          # 2. Prepara la petición a Groq (Llama 3.3 70B)
           prompt = f"""Eres un redactor técnico. Convierte este commit de Git en una entrada clara y profesional en español para un CHANGELOG.md.
           Devuelve ÚNICAMENTE la línea o líneas en formato viñeta (- ) empezando por [Añadido], [Mejorado] o [Corregido]. Sin saludos ni explicaciones extra.
 
@@ -49,8 +47,9 @@ jobs:
               "temperature": 0.2
           }).encode("utf-8")
 
+          url_groq = "https://groq.com" + "/openai/v1/chat/completions"
           req = urllib.request.Request(
-              "https://groq.com",
+              url_groq,
               data=data,
               headers={
                   "Content-Type": "application/json",
@@ -63,7 +62,6 @@ jobs:
               respuesta = json.loads(res.read().decode("utf-8"))
               nueva_linea = respuesta["choices"][0]["message"]["content"].strip()
 
-          # 3. Añade el cambio al principio de CHANGELOG.md
           fecha = date.today().strftime("%Y-%m-%d")
           archivo = "CHANGELOG.md"
           contenido_previo = ""
@@ -84,7 +82,7 @@ jobs:
 
       - name: Guardar cambios en el repositorio
         run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.email "actions@github.com"
           git config --local user.name "Agente Changelog Groq"
           git add CHANGELOG.md
           git commit -m "docs: actualizar CHANGELOG.md [skip ci]"
