@@ -39,7 +39,7 @@ public class AvisoRenovacionService {
   Cliente cliente=clientes.findById(clienteId).orElseThrow(()->new IllegalArgumentException("Cliente no encontrado"));
   List<Dominio> seleccionados=dominios.findAllById(ids==null?List.of():ids);
   if(seleccionados.isEmpty() || seleccionados.size()!=(ids==null?0:new HashSet<>(ids).size())) throw new IllegalArgumentException("Selecciona al menos un dominio válido");
-  if(seleccionados.stream().anyMatch(d->!d.getCliente().getId().equals(clienteId))) throw new IllegalArgumentException("Todos los dominios deben pertenecer al cliente seleccionado");
+  if(seleccionados.stream().anyMatch(d->d.getCliente().getId()!=clienteId)) throw new IllegalArgumentException("Todos los dominios deben pertenecer al cliente seleccionado");
   return enviar(cliente,seleccionados,umbral,tipo);
  }
 
@@ -122,7 +122,7 @@ public class AvisoRenovacionService {
  @Transactional(readOnly=true)
  public List<AvisoRenovacionAdminResponse> listar(LocalDate desde,LocalDate hasta,Integer clienteId,String estado){
   List<AvisoRenovacion> lista=(desde!=null&&hasta!=null)?avisos.findByFechaCreacionBetweenOrderByFechaCreacionDesc(desde.atStartOfDay(),hasta.plusDays(1).atStartOfDay()):avisos.findAllByOrderByFechaCreacionDesc();
-  return lista.stream().filter(a->clienteId==null||a.getCliente().getId().equals(clienteId))
+  return lista.stream().filter(a->clienteId==null||a.getCliente().getId()==clienteId)
    .filter(a->estado==null||estado.isBlank()||a.getEstado().name().equalsIgnoreCase(estado)).map(this::dto).toList();
  }
  @Transactional(readOnly=true)
