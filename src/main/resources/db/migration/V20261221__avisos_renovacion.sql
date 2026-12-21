@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS avisos_renovacion_dominios (
   aviso_id INT NOT NULL,
   dominio_id INT NOT NULL,
   respuesta VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
+  umbral INT NULL,
   fecha_respuesta DATETIME NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_aviso_dominio (aviso_id, dominio_id),
