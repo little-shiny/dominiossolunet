@@ -37,6 +37,9 @@ public class RenovacionRestController {
  @GetMapping("/admin/pendientes")
  public List<AvisoRenovacionAdminResponse> pendientes(){return service.pendientes();}
 
+ @PostMapping("/admin/avisos/{id}/reenviar")
+ public AvisoRenovacionService.ResultadoEnvio reenviar(@PathVariable Integer id){return service.reenviar(id);}
+
  @PostMapping("/admin/enviar")
  public AvisoRenovacionService.ResultadoEnvio enviar(@RequestBody EnvioAvisoRequest request){
   TipoAviso tipo=request.tipo()==null?TipoAviso.MANUAL:TipoAviso.valueOf(request.tipo().toUpperCase());
