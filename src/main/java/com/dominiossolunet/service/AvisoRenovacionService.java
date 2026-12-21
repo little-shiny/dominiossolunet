@@ -68,7 +68,7 @@ public class AvisoRenovacionService {
   aviso.setFechaEnvio(resultado.enviado()?LocalDateTime.now():null);
   aviso.setMensajeError(resultado.enviado()?null:truncar(resultado.mensajeError()));
   if(resultado.enviado()){
-   for(Dominio d:seleccionados){
+   for(Dominio d:lote){
     d.setEstado(Estado.AVISO_ENVIADO);d.setUltimoAviso(LocalDate.now());
     Integer umbralDominio=tipo==TipoAviso.AUTOMATICO?calcularUmbral(d):umbral;
     if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);
