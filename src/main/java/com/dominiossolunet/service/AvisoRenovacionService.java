@@ -80,6 +80,9 @@ public class AvisoRenovacionService {
 
  @Transactional
  public void procesarAvisosAutomaticos(){
+  LocalDateTime ahora=LocalDateTime.now();
+  avisos.findByEstadoInOrderByFechaCreacionDesc(List.of(EstadoAviso.ENVIADO)).stream()
+   .filter(a->a.getFechaExpiracionToken().isBefore(ahora)).forEach(a->a.setEstado(EstadoAviso.EXPIRADO));
   LocalDate hoy=LocalDate.now();
   int max=umbrales.stream().max(Integer::compareTo).orElse(45);
   List<Dominio> candidatos=dominios.findByEstadoInAndFechaExpiracionLessThanEqual(List.of(Estado.ACTIVO,Estado.AVISO_ENVIADO),hoy.plusDays(max));
