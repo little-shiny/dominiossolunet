@@ -83,7 +83,8 @@ public class AvisoRenovacionService {
   LocalDate hoy=LocalDate.now();
   int max=umbrales.stream().max(Integer::compareTo).orElse(45);
   List<Dominio> candidatos=dominios.findByEstadoInAndFechaExpiracionLessThanEqual(List.of(Estado.ACTIVO,Estado.AVISO_ENVIADO),hoy.plusDays(max));
-  Map<Cliente,List<Dominio>> porCliente=candidatos.stream().filter(d->d.getFechaExpiracion()!=null&&!d.getFechaExpiracion().isBefore(hoy))\n   .filter(d->d.getEstadoRenovacion()==null||d.getEstadoRenovacion()==EstadoRenovacion.SIN_RENOVACION)
+  Map<Cliente,List<Dominio>> porCliente=candidatos.stream().filter(d->d.getFechaExpiracion()!=null&&!d.getFechaExpiracion().isBefore(hoy))
+   .filter(d->d.getEstadoRenovacion()==null||d.getEstadoRenovacion()==EstadoRenovacion.SIN_RENOVACION)
    .filter(d->{int dias=(int)ChronoUnit.DAYS.between(hoy,d.getFechaExpiracion());Integer u=umbrales.stream().filter(x->x>=dias).min(Integer::compareTo).orElse(null);return u!=null&&!u.equals(d.getUltimoUmbralAvisado());})
    .collect(Collectors.groupingBy(Dominio::getCliente));
   for(var entry:porCliente.entrySet()){
