@@ -1,8 +1,11 @@
-name: Auto Changelog
+name: Auto Changelog con Groq
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ '**' ]
+    branches:
+      - '**'
+
 permissions:
   contents: write
 
@@ -21,7 +24,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
-          python3 -c '
+          python3 - << 'EOF'
           import os, subprocess, urllib.request, json
           from datetime import date
 
@@ -39,6 +42,7 @@ jobs:
           Mensaje del commit: {commit_msg}
           Archivos modificados: {diff_stat}"""
 
+          api_key = os.environ.get("GROQ_API_KEY", "")
           data = json.dumps({
               "model": "llama-3.3-70b-versatile",
               "messages": [{"role": "user", "content": prompt}],
@@ -46,11 +50,11 @@ jobs:
           }).encode("utf-8")
 
           req = urllib.request.Request(
-              "https://api.groq.com/openai/v1/chat/completions",
+              "https://groq.com",
               data=data,
               headers={
                   "Content-Type": "application/json",
-                  "Authorization": f"Bearer {os.environ[\"GROQ_API_KEY\"]}",
+                  "Authorization": f"Bearer {api_key}",
                   "User-Agent": "GitHub-Actions-Changelog-Bot"
               }
           )
@@ -76,7 +80,7 @@ jobs:
 
           with open(archivo, "w", encoding="utf-8") as f:
               f.write(nuevo_contenido)
-          '
+          EOF
 
       - name: Guardar cambios en el repositorio
         run: |
