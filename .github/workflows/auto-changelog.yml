@@ -2,8 +2,7 @@ name: Auto Changelog
 
 on:
   push:
-    branches: [ main ] # Cambia 'main' por 'master' si es tu rama principal
-
+    branches: [ '**' ]
 permissions:
   contents: write
 
