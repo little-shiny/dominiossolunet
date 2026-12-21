@@ -1,73 +1,47 @@
 package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.ConfirmacionRenovacionRequest;
-import com.dominiossolunet.dto.response.RenovacionDominioResponse;
-import com.dominiossolunet.dto.response.RenovacionTokenResponse;
-import com.dominiossolunet.dto.ResultadoValidacionRec;
-import com.dominiossolunet.model.TokenDominio;
-import com.dominiossolunet.model.enums.ResultadoValidacion;
-import com.dominiossolunet.service.TokenService;
+import com.dominiossolunet.dto.response.*;
+import com.dominiossolunet.model.enums.TipoAviso;
+import com.dominiossolunet.service.AvisoRenovacionService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/renovaciones")
 public class RenovacionRestController {
+ private final AvisoRenovacionService service;
+ public RenovacionRestController(AvisoRenovacionService service){this.service=service;}
 
-    private final TokenService tokenService;
+ @GetMapping("/validar")
+ public ValidacionAvisoResponse validarToken(@RequestParam String token){return service.validar(token);}
 
-    public RenovacionRestController(TokenService tokenService) {
-        this.tokenService = tokenService;
-    }
+ @PostMapping("/confirmar")
+ @ResponseStatus(HttpStatus.NO_CONTENT)
+ public void confirmarRenovacion(@RequestBody ConfirmacionRenovacionRequest request){service.confirmar(request.token(),request.dominios());}
 
-    @GetMapping("/validar")
-    public RenovacionTokenResponse validarToken(@RequestParam String token) {
-        ResultadoValidacionRec validacion = tokenService.validarToken(token);
+ @GetMapping("/admin/resumen")
+ public ResumenRenovacionesResponse resumen(){return service.resumen();}
 
-        if (validacion.resultado() != ResultadoValidacion.VALIDO) {
-            return new RenovacionTokenResponse(
-                    validacion.resultado(),
-                    null,
-                    List.of()
-            );
-        }
+ @GetMapping("/admin/avisos")
+ public List<AvisoRenovacionAdminResponse> avisos(
+  @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate desde,
+  @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate hasta,
+  @RequestParam(required=false) Integer clienteId,@RequestParam(required=false) String estado){
+  return service.listar(desde,hasta,clienteId,estado);
+ }
 
-        List<RenovacionDominioResponse> dominios =
-                tokenService.obtenerTokenDominioPorTokenCliente(validacion.token())
-                        .stream()
-                        .map(TokenDominio::getDominio)
-                        .map(d -> new RenovacionDominioResponse(
-                                d.getId(),
-                                d.getNombreDominio(),
-                                d.getFechaExpiracion()
-                        ))
-                        .toList();
+ @GetMapping("/admin/pendientes")
+ public List<AvisoRenovacionAdminResponse> pendientes(){return service.pendientes();}
 
-        return new RenovacionTokenResponse(
-                ResultadoValidacion.VALIDO,
-                validacion.token().getCliente().getNombre(),
-                dominios
-        );
-    }
+ @PostMapping("/admin/enviar")
+ public AvisoRenovacionService.ResultadoEnvio enviar(@RequestBody EnvioAvisoRequest request){
+  TipoAviso tipo=request.tipo()==null?TipoAviso.MANUAL:TipoAviso.valueOf(request.tipo().toUpperCase());
+  return service.crearYEnviar(request.clienteId(),request.dominios(),request.umbral(),tipo);
+ }
 
-    @PostMapping("/confirmar")
-    public String confirmarRenovacion(
-            @RequestBody ConfirmacionRenovacionRequest request
-    ) {
-        ResultadoValidacionRec validacion =
-                tokenService.validarToken(request.token());
-
-        if (validacion.resultado() != ResultadoValidacion.VALIDO) {
-            return validacion.resultado().name();
-        }
-
-        List<Integer> idsDominios = request.dominios() == null
-                ? List.of()
-                : request.dominios();
-
-        tokenService.procesarConfirmacion(validacion.token(), idsDominios);
-
-        return "PROCESADA";
-    }
+ public record EnvioAvisoRequest(Integer clienteId,List<Integer> dominios,Integer umbral,String tipo){}
 }
