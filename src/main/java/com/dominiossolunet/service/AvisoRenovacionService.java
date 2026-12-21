@@ -142,7 +142,7 @@ public class AvisoRenovacionService {
   long ac=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.ACEPTA).count();
   long re=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.RECHAZA).count();
   long pe=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.PENDIENTE).count();
-  return new AvisoRenovacionAdminResponse(a.getId(),a.getCliente().getId(),a.getCliente().getNombre(),a.getEmailDestino(),a.getFechaCreacion(),a.getFechaEnvio(),a.getFechaExpiracionToken(),a.getFechaRespuesta(),a.getUmbral(),a.getTipo().name(),a.getEstado().name(),a.getMensajeError(),a.getDominios().size(),ac,re,pe,a.getDominios().stream().map(d->new AvisoRenovacionAdminResponse.DominioAviso(d.getDominio().getId(),d.getDominio().getNombreDominio(),d.getDominio().getFechaExpiracion(),d.getRespuesta().name())).toList());
+  return new AvisoRenovacionAdminResponse(a.getId(),a.getCliente().getId(),a.getCliente().getNombre(),a.getEmailDestino(),a.getFechaCreacion(),a.getFechaEnvio(),a.getFechaExpiracionToken(),a.getFechaRespuesta(),a.getUmbral(),a.getTipo().name(),a.getEstado().name(),a.getMensajeError(),a.getDominios().size(),ac,re,pe,a.getDominios().stream().map(d->new AvisoRenovacionAdminResponse.DominioAviso(d.getDominio().getId(),d.getDominio().getNombreDominio(),d.getDominio().getFechaExpiracion(),d.getRespuesta().name(),d.getUmbral())).toList());
  }
  private Integer calcularUmbral(Dominio d){
   if(d.getFechaExpiracion()==null)return null;
