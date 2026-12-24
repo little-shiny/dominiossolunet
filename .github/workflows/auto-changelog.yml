@@ -1,3 +1,4 @@
+
 name: Auto Changelog con Groq
 
 on:
@@ -12,13 +13,18 @@ permissions:
 jobs:
   actualizar-changelog:
     runs-on: ubuntu-latest
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
 
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Instalar librería oficial de Groq
         run: pip install groq
@@ -28,59 +34,118 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           python3 - << 'EOF'
-          import os, subprocess
+          import os
+          import subprocess
           from datetime import date
           from groq import Groq
 
-          # 1. Obtiene el mensaje del último commit y los archivos tocados
-          commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%B"]).decode("utf-8").strip()
+          # 1. Obtener mensaje del último commit
+          commit_msg = subprocess.check_output(
+              ["git", "log", "-1", "--pretty=%B"],
+              text=True
+          ).strip()
+
+          # 2. Obtener archivos modificados
           try:
-              diff_stat = subprocess.check_output(["git", "diff", "--stat", "HEAD~1", "HEAD"]).decode("utf-8").strip()
+              diff_stat = subprocess.check_output(
+                  ["git", "diff", "--stat", "HEAD~1", "HEAD"],
+                  text=True
+              ).strip()
           except Exception:
               diff_stat = "Primer commit del repositorio"
 
-          # 2. Llama a Groq usando su SDK oficial (sin URLs manuales)
-          client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+          # 3. Comprobar API KEY
+          api_key = os.environ.get("GROQ_API_KEY")
 
-          prompt = f"""Eres un redactor técnico. Convierte este commit de Git en una entrada clara y profesional en español para un CHANGELOG.md.
-          Devuelve ÚNICAMENTE la línea o líneas en formato viñeta (- ) empezando por [Añadido], [Mejorado] o [Corregido]. Sin saludos ni explicaciones extra.
+          if not api_key:
+              raise ValueError("No se ha configurado GROQ_API_KEY")
 
-          Mensaje del commit: {commit_msg}
-          Archivos modificados: {diff_stat}"""
+          # 4. Conectar con Groq
+          client = Groq(api_key=api_key)
+
+          prompt = f"""
+          Eres un redactor técnico especializado en documentación
+          de proyectos de software.
+
+          Convierte el siguiente commit de Git en una entrada clara,
+          profesional y concisa en español para un CHANGELOG.md.
+
+          Devuelve ÚNICAMENTE las líneas en formato viñeta (- ),
+          empezando por una de estas categorías:
+          [Añadido], [Mejorado] o [Corregido].
+
+          No incluyas saludos ni explicaciones adicionales.
+          No inventes funcionalidades que no aparezcan en los cambios.
+
+          Mensaje del commit:
+          {commit_msg}
+
+          Archivos modificados:
+          {diff_stat}
+          """
 
           chat = client.chat.completions.create(
               model="openai/gpt-oss-120b",
-              messages=[{"role": "user", "content": prompt}],
+              messages=[
+                  {
+                      "role": "user",
+                      "content": prompt
+                  }
+              ],
               temperature=0.2
-          )
-
           )
 
           nueva_linea = chat.choices[0].message.content.strip()
 
-          # 3. Añade el cambio al principio de CHANGELOG.md
+          if not nueva_linea:
+              raise ValueError("Groq no ha generado ninguna entrada")
+
+          # 5. Actualizar CHANGELOG.md
           fecha = date.today().strftime("%Y-%m-%d")
           archivo = "CHANGELOG.md"
+
           contenido_previo = ""
 
           if os.path.exists(archivo):
               with open(archivo, "r", encoding="utf-8") as f:
                   contenido_previo = f.read()
 
-          cabecera = f"## [{fecha}]\n"
+          cabecera = f"## [{fecha}]"
+
           if cabecera in contenido_previo:
-              nuevo_contenido = contenido_previo.replace(cabecera, f"{cabecera}{nueva_linea}\n", 1)
+              nuevo_contenido = contenido_previo.replace(
+                  cabecera,
+                  f"{cabecera}\n{nueva_linea}",
+                  1
+              )
           else:
-              nuevo_contenido = f"# Changelog\n\n{cabecera}{nueva_linea}\n\n" + contenido_previo.replace("# Changelog\n\n", "")
+              nuevo_contenido = (
+                  f"# Changelog\n\n"
+                  f"{cabecera}\n"
+                  f"{nueva_linea}\n\n"
+                  + contenido_previo.replace("# Changelog\n\n", "")
+              )
 
           with open(archivo, "w", encoding="utf-8") as f:
               f.write(nuevo_contenido)
+
+          print("CHANGELOG.md actualizado correctamente")
+          print(nueva_linea)
+
           EOF
 
       - name: Guardar cambios en el repositorio
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "Agente Changelog Groq"
+
           git add CHANGELOG.md
+
+          if git diff --cached --quiet; then
+            echo "No hay cambios en el CHANGELOG."
+            exit 0
+          fi
+
           git commit -m "docs: actualizar CHANGELOG.md [skip ci]"
-          git push
+
+          git push origin HEAD:${GITHUB_REF}
