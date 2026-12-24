@@ -1,5 +1,8 @@
 # Changelog
 
+## [2026-12-24]
+- [Mejorado] Actualizado el flujo de trabajo auto-changelog para mejorar su funcionalidad.
+
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
