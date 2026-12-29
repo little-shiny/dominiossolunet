@@ -1,5 +1,17 @@
 # Changelog
 
+## [2026-12-29]
+- [Añadido] Implementación de la gestión de comunicaciones de renovación con nuevos modelos (AvisoRenovación, AvisoRenovaciónDominio, HistorialCambioDominio) y enums (EstadoAviso, EstadoRespuestaAviso, TipoAviso).  
+- [Añadido] Servicio AvisoRenovacionService con lógica para crear, validar y actualizar avisos de renovación.  
+- [Añadido] Repositorios AvisoRenovacionRepository y HistorialCambioDominioRepository para la persistencia de avisos y historial de cambios.  
+- [Añadido] Endpoints REST en RenovacionRestController y ampliaciones en DominioRestController para exponer la nueva funcionalidad.  
+- [Añadido] DTOs y respuestas (AvisoRenovacionAdminResponse, HistorialCambioDominioResponse, ResumenRenovacionesResponse, ValidacionAvisoResponse) para la API de renovación.  
+- [Añadido] Migración de base de datos V20261221__avisos_renovacion.sql que crea las tablas necesarias para los avisos de renovación.  
+- [Mejorado] Servicio GestionDominioService y HistorialCambioDominioService con nuevas operaciones de historial y gestión de estados de dominios.  
+- [Mejorado] Scheduler RenovacionScheduler para el procesamiento automático de avisos de renovación.  
+- [Mejorado] Configuración de seguridad (SecurityConfig) y propiedades de producción para soportar la nueva funcionalidad.  
+- [Mejorado] Documentación en README y actualización del CHANGELOG para reflejar la nueva característica.
+
 ## [2026-12-24]
 - [Mejorado] Actualizado el flujo de trabajo auto-changelog para mejorar su funcionalidad.
 
