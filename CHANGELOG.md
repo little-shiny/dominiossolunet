@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Renewal communications
+
+* Replaced active renewal links only after a replacement email is sent successfully, preserving the prior link when delivery fails.
+* Added explicit state checks before resending an existing notice.
+* Counted effective renewals completed today in the renewal summary and excluded expired notices from the awaiting response count.
+* Applied date filters independently and rejected reversed date ranges.
+* Changed the default renewal scheduler cadence to a daily check at 08:00 and documented production environment variables.
+
 ### Added
 
 * Added a management dashboard for monitoring the domain renewal process.
