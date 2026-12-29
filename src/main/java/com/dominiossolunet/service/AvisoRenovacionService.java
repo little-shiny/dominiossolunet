@@ -44,6 +44,17 @@ public class AvisoRenovacionService {
  }
 
  @Transactional
+ public ResultadoEnvio reenviar(Integer avisoId){
+  AvisoRenovacion anterior=avisos.findById(avisoId)
+   .orElseThrow(()->new IllegalArgumentException("Aviso de renovación no encontrado"));
+  if(!List.of(EstadoAviso.ENVIADO,EstadoAviso.ERROR,EstadoAviso.RESPONDIDO,EstadoAviso.EXPIRADO).contains(anterior.getEstado()))
+   throw new IllegalArgumentException("Este aviso no se puede reenviar en su estado actual");
+  if(anterior.getDominios().isEmpty())throw new IllegalArgumentException("El aviso no tiene dominios para reenviar");
+  List<Dominio> seleccionados=anterior.getDominios().stream().map(AvisoRenovacionDominio::getDominio).toList();
+  return enviar(anterior.getCliente(),seleccionados,anterior.getUmbral(),TipoAviso.REENVIO);
+ }
+
+ @Transactional
  public ResultadoEnvio enviar(Cliente cliente,List<Dominio> seleccionados,Integer umbral,TipoAviso tipo){
   byte[] bytes=new byte[32];random.nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -54,8 +65,8 @@ public class AvisoRenovacionService {
    boolean solapa=anterior.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId()));
    if(solapa) for(AvisoRenovacionDominio ad:anterior.getDominios()) if(ids.add(ad.getDominio().getId())) lote.add(ad.getDominio());
   }
-  avisosActivos.stream().filter(a->a.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId())))
-   .forEach(a->a.setEstado(EstadoAviso.SUSTITUIDO));
+  List<AvisoRenovacion> aSustituir=avisosActivos.stream()
+   .filter(a->a.getDominios().stream().anyMatch(ad->ids.contains(ad.getDominio().getId()))).toList();
   AvisoRenovacion aviso=new AvisoRenovacion();
   LocalDateTime ahora=LocalDateTime.now();
   aviso.setCliente(cliente);aviso.setEmailDestino(cliente.getEmail());aviso.setTokenHash(hash(token));
@@ -68,6 +79,7 @@ public class AvisoRenovacionService {
   aviso.setFechaEnvio(resultado.enviado()?LocalDateTime.now():null);
   aviso.setMensajeError(resultado.enviado()?null:truncar(resultado.mensajeError()));
   if(resultado.enviado()){
+   aSustituir.forEach(a->a.setEstado(EstadoAviso.SUSTITUIDO));
    for(Dominio d:lote){
     d.setEstado(Estado.AVISO_ENVIADO);d.setUltimoAviso(LocalDate.now());
     if(tipo==TipoAviso.AUTOMATICO){Integer umbralDominio=calcularUmbral(d);if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);}
@@ -103,7 +115,7 @@ public class AvisoRenovacionService {
   if(opt.isEmpty())return new ValidacionAvisoResponse("NO_ENCONTRADO",null,List.of());
   AvisoRenovacion a=opt.get();
   if(a.getEstado()==EstadoAviso.SUSTITUIDO||a.getEstado()==EstadoAviso.RESPONDIDO)return new ValidacionAvisoResponse("USADO",null,List.of());
-  if(a.getFechaExpiracionToken().isBefore(LocalDateTime.now())||a.getEstado()==EstadoAviso.EXPIRADO)return new ValidacionAvisoResponse("EXPIRADO",null,List.of());
+  if(!a.getFechaExpiracionToken().isAfter(LocalDateTime.now())||a.getEstado()==EstadoAviso.EXPIRADO)return new ValidacionAvisoResponse("EXPIRADO",null,List.of());
   if(a.getEstado()!=EstadoAviso.ENVIADO)return new ValidacionAvisoResponse("NO_ENCONTRADO",null,List.of());
   return new ValidacionAvisoResponse("VALIDO",a.getCliente().getNombre(),a.getDominios().stream()
    .map(x->new ValidacionAvisoResponse.Dominio(x.getDominio().getId(),x.getDominio().getNombreDominio(),x.getDominio().getFechaExpiracion())).toList());
@@ -112,7 +124,7 @@ public class AvisoRenovacionService {
  @Transactional
  public void confirmar(String token,List<Integer> seleccion){
   AvisoRenovacion a=avisos.findByTokenHash(hash(token)).orElseThrow(()->new IllegalArgumentException("Enlace no válido"));
-  if(a.getEstado()!=EstadoAviso.ENVIADO||a.getFechaExpiracionToken().isBefore(LocalDateTime.now()))throw new IllegalArgumentException("El enlace ha caducado o ya se ha utilizado");
+  if(a.getEstado()!=EstadoAviso.ENVIADO||!a.getFechaExpiracionToken().isAfter(LocalDateTime.now()))throw new IllegalArgumentException("El enlace ha caducado o ya se ha utilizado");
   Set<Integer> elegidos=seleccion==null?Set.of():new HashSet<>(seleccion);
   Set<Integer> ids=a.getDominios().stream().map(x->x.getDominio().getId()).collect(Collectors.toSet());
   if(!ids.containsAll(elegidos))throw new IllegalArgumentException("La selección contiene dominios ajenos al aviso");
@@ -130,8 +142,11 @@ public class AvisoRenovacionService {
 
  @Transactional(readOnly=true)
  public List<AvisoRenovacionAdminResponse> listar(LocalDate desde,LocalDate hasta,Integer clienteId,String estado){
-  List<AvisoRenovacion> lista=(desde!=null&&hasta!=null)?avisos.findByFechaCreacionBetweenOrderByFechaCreacionDesc(desde.atStartOfDay(),hasta.plusDays(1).atStartOfDay()):avisos.findAllByOrderByFechaCreacionDesc();
+  if(desde!=null&&hasta!=null&&desde.isAfter(hasta))throw new IllegalArgumentException("La fecha desde no puede ser posterior a la fecha hasta");
+  List<AvisoRenovacion> lista=avisos.findAllByOrderByFechaCreacionDesc();
   return lista.stream().filter(a->clienteId==null||a.getCliente().getId()==clienteId)
+   .filter(a->desde==null||!a.getFechaCreacion().toLocalDate().isBefore(desde))
+   .filter(a->hasta==null||!a.getFechaCreacion().toLocalDate().isAfter(hasta))
    .filter(a->estado==null||estado.isBlank()||a.getEstado().name().equalsIgnoreCase(estado)).map(this::dto).toList();
  }
  @Transactional(readOnly=true)
@@ -141,10 +156,11 @@ public class AvisoRenovacionService {
   List<AvisoRenovacion> all=avisos.findAll();LocalDate hoy=LocalDate.now();LocalDateTime ini=hoy.atStartOfDay(),fin=hoy.plusDays(1).atStartOfDay();
   long enviados=all.stream().filter(a->a.getFechaEnvio()!=null&&!a.getFechaEnvio().isBefore(ini)&&a.getFechaEnvio().isBefore(fin)).count();
   long errores=all.stream().filter(a->a.getEstado()==EstadoAviso.ERROR&&!a.getFechaCreacion().isBefore(ini)&&a.getFechaCreacion().isBefore(fin)).count();
-  long pendientes=all.stream().filter(a->a.getEstado()==EstadoAviso.ENVIADO).count();
+  long pendientes=all.stream().filter(a->a.getEstado()==EstadoAviso.ENVIADO&&a.getFechaExpiracionToken().isAfter(LocalDateTime.now())).count();
   long acepta=all.stream().flatMap(a->a.getDominios().stream()).filter(d->d.getRespuesta()==EstadoRespuestaAviso.ACEPTA).count();
   long rechaza=all.stream().flatMap(a->a.getDominios().stream()).filter(d->d.getRespuesta()==EstadoRespuestaAviso.RECHAZA).count();
-  return new ResumenRenovacionesResponse(enviados,errores,pendientes,acepta,rechaza,0);
+  long renovadas=historial.countByTipoEventoAndFechaGreaterThanEqualAndFechaLessThan(TipoEventoDominio.RENOVACION_REALIZADA,ini,fin);
+  return new ResumenRenovacionesResponse(enviados,errores,pendientes,acepta,rechaza,renovadas);
  }
  private AvisoRenovacionAdminResponse dto(AvisoRenovacion a){
   long ac=a.getDominios().stream().filter(d->d.getRespuesta()==EstadoRespuestaAviso.ACEPTA).count();

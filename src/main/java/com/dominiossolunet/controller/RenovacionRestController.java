@@ -4,6 +4,7 @@ import com.dominiossolunet.dto.ConfirmacionRenovacionRequest;
 import com.dominiossolunet.dto.response.*;
 import com.dominiossolunet.model.enums.TipoAviso;
 import com.dominiossolunet.service.AvisoRenovacionService;
+import com.dominiossolunet.service.AvisoRenovacionService.ResultadoEnvio;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -38,10 +39,10 @@ public class RenovacionRestController {
  public List<AvisoRenovacionAdminResponse> pendientes(){return service.pendientes();}
 
  @PostMapping("/admin/avisos/{id}/reenviar")
- public AvisoRenovacionService.ResultadoEnvio reenviar(@PathVariable Integer id){return service.reenviar(id);}
+ public ResultadoEnvio reenviar(@PathVariable Integer id){return service.reenviar(id);}
 
  @PostMapping("/admin/enviar")
- public AvisoRenovacionService.ResultadoEnvio enviar(@RequestBody EnvioAvisoRequest request){
+ public ResultadoEnvio enviar(@RequestBody EnvioAvisoRequest request){
   TipoAviso tipo=request.tipo()==null?TipoAviso.MANUAL:TipoAviso.valueOf(request.tipo().toUpperCase());
   return service.crearYEnviar(request.clienteId(),request.dominios(),request.umbral(),tipo);
  }
