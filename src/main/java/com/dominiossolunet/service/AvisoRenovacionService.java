@@ -23,13 +23,16 @@ public class AvisoRenovacionService {
  private final EmailService email;
  private final RenovacionUrlBuilder urlBuilder;
  private final HistorialDominioRepository historial;
+ private final HistorialCambioDominioService historialCambios;
  private final SecureRandom random=new SecureRandom();
  @Value("${token.dias-expiracion:15}") private int diasExpiracion;
  @Value("${renovacion.umbrales:45,30,15,5,1}") private List<Integer> umbrales;
 
  public AvisoRenovacionService(AvisoRenovacionRepository avisos,ClienteRepository clientes,DominioRepository dominios,
-  EmailService email,RenovacionUrlBuilder urlBuilder,HistorialDominioRepository historial){
+  EmailService email,RenovacionUrlBuilder urlBuilder,HistorialDominioRepository historial,
+  HistorialCambioDominioService historialCambios){
   this.avisos=avisos;this.clientes=clientes;this.dominios=dominios;this.email=email;this.urlBuilder=urlBuilder;this.historial=historial;
+  this.historialCambios=historialCambios;
  }
 
  public record ResultadoEnvio(Integer avisoId,boolean enviado,String mensaje){}
@@ -81,8 +84,10 @@ public class AvisoRenovacionService {
   if(resultado.enviado()){
    aSustituir.forEach(a->a.setEstado(EstadoAviso.SUSTITUIDO));
    for(Dominio d:lote){
+    var datosAnteriores=historialCambios.capturar(d);
     d.setEstado(Estado.AVISO_ENVIADO);d.setUltimoAviso(LocalDate.now());
     if(tipo==TipoAviso.AUTOMATICO){Integer umbralDominio=calcularUmbral(d);if(umbralDominio!=null)d.setUltimoUmbralAvisado(umbralDominio);}
+    historialCambios.registrarCambios(d,datosAnteriores);
     HistorialDominio h=new HistorialDominio();h.setDominio(d);h.setFecha(LocalDateTime.now());
     h.setTipoEvento(TipoEventoDominio.AVISO_RENOVACION_ENVIADO);h.setDetalle("Aviso de renovación enviado a "+cliente.getEmail());historial.save(h);
    }
@@ -132,7 +137,9 @@ public class AvisoRenovacionService {
   for(AvisoRenovacionDominio ad:a.getDominios()){
    boolean acepta=elegidos.contains(ad.getDominio().getId());
    ad.setRespuesta(acepta?EstadoRespuestaAviso.ACEPTA:EstadoRespuestaAviso.RECHAZA);ad.setFechaRespuesta(ahora);
-   Dominio d=ad.getDominio();d.setEstadoRenovacion(acepta?EstadoRenovacion.PENDIENTE_RENOVACION:EstadoRenovacion.RECHAZADO);
+   Dominio d=ad.getDominio();var datosAnteriores=historialCambios.capturar(d);
+   d.setEstadoRenovacion(acepta?EstadoRenovacion.PENDIENTE_RENOVACION:EstadoRenovacion.RECHAZADO);
+   historialCambios.registrarCambios(d,datosAnteriores);
    HistorialDominio h=new HistorialDominio();h.setDominio(d);h.setFecha(ahora);
    h.setTipoEvento(acepta?TipoEventoDominio.CLIENTE_ACEPTA_RENOVACION:TipoEventoDominio.CLIENTE_RECHAZA_RENOVACION);
    h.setDetalle(acepta?"El cliente acepta la renovación":"El cliente rechaza la renovación");historial.save(h);

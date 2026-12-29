@@ -7,6 +7,7 @@ import com.dominiossolunet.dto.response.DominioDetalleResponse;
 import com.dominiossolunet.dto.response.DominioResumenResponse;
 import com.dominiossolunet.dto.response.FacturacionResponse;
 import com.dominiossolunet.dto.response.HistorialDominioResponse;
+import com.dominiossolunet.dto.response.HistorialCambioDominioResponse;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.enums.Estado;
 import com.dominiossolunet.model.enums.EstadoFacturacion;
@@ -86,6 +87,11 @@ public class DominioRestController {
                         evento.getDetalle())).toList();
 
         return new DominioDetalleResponse(dominio.getId(), dominio.getNombreDominio(), dominio.getCliente().getId(), dominio.getCliente().getNombre(), dominio.getCliente().getEmail(), dominio.getFechaExpiracion(), dominio.getEstado(), dominio.getEstadoRenovacion(), dominio.getRegistrador(), dominio.getUltimoAviso(), facturaciones, gestionDominioService.puedeMarcarComoRenovado(id), historial);
+    }
+
+    @GetMapping("/{id}/historial-cambios")
+    public List<HistorialCambioDominioResponse> historialCambios(@PathVariable int id) {
+        return gestionDominioService.obtenerHistorialCambios(id);
     }
 
     @PostMapping("/{id}/renovar")

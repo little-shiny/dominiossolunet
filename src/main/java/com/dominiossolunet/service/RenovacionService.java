@@ -50,6 +50,7 @@ public class RenovacionService {
     private final EmailService emailService;
 
     private final HistorialDominioRepository historialDominioRepository;
+    private final HistorialCambioDominioService historialCambioDominioService;
 
 
     private final RenovacionUrlBuilder renovacionUrlBuilder;
@@ -58,12 +59,15 @@ public class RenovacionService {
     private int umbralMaximo;
 
     //Constructor
-    public RenovacionService(DominioRepository dominioRepository, TokenService tokenService, EmailService emailService, RenovacionUrlBuilder renovacionUrlBuilder, HistorialDominioRepository historialDominioRepository) {
+    public RenovacionService(DominioRepository dominioRepository, TokenService tokenService, EmailService emailService,
+                             RenovacionUrlBuilder renovacionUrlBuilder, HistorialDominioRepository historialDominioRepository,
+                             HistorialCambioDominioService historialCambioDominioService) {
         this.dominioRepository = dominioRepository;
         this.tokenService = tokenService;
         this.emailService = emailService;
         this.renovacionUrlBuilder = renovacionUrlBuilder;
         this.historialDominioRepository = historialDominioRepository;
+        this.historialCambioDominioService = historialCambioDominioService;
     }
 
     /**
@@ -213,11 +217,14 @@ public class RenovacionService {
 
         for (Dominio dominio : dominios) {
 
+            var datosAnteriores = historialCambioDominioService.capturar(dominio);
+
             Integer umbral = determinarUmbral(dominio, fechaActual);
 
             dominio.setEstado(Estado.AVISO_ENVIADO);
             dominio.setUltimoUmbralAvisado(umbral);
             dominio.setUltimoAviso(fechaActual);
+            historialCambioDominioService.registrarCambios(dominio, datosAnteriores);
 
             HistorialDominio historial = new HistorialDominio();
 

@@ -2,6 +2,7 @@ package com.dominiossolunet.service;
 
 import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
+import com.dominiossolunet.dto.response.HistorialCambioDominioResponse;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.*;
 import com.dominiossolunet.model.enums.Estado;
@@ -26,17 +27,20 @@ public class GestionDominioService {
     private final HistorialDominioRepository historialDominioRepository;
     private final TokenDominioRepository tokenDominioRepository;
     private final FacturacionRepository facturacionRepository;
+    private final HistorialCambioDominioService historialCambioDominioService;
     @Getter
     private final ClienteRepository clienteRepository;
 
     public GestionDominioService(DominioRepository dominioRepository, HistorialDominioRepository historialDominioRepository,
-                                 TokenDominioRepository tokenDominioRepository, FacturacionRepository facturacionRepository, ClienteRepository clienteRepository) {
+                                 TokenDominioRepository tokenDominioRepository, FacturacionRepository facturacionRepository,
+                                 ClienteRepository clienteRepository, HistorialCambioDominioService historialCambioDominioService) {
 
         this.dominioRepository = dominioRepository;
         this.historialDominioRepository = historialDominioRepository;
         this.tokenDominioRepository = tokenDominioRepository;
         this.facturacionRepository = facturacionRepository;
         this.clienteRepository = clienteRepository;
+        this.historialCambioDominioService = historialCambioDominioService;
     }
 
     /**
@@ -60,6 +64,7 @@ public class GestionDominioService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "Dominio no encontrado: " + idDominio
                 ));
+        var datosAnteriores = historialCambioDominioService.capturar(dominio);
 
         if (dominio.getEstadoRenovacion() == EstadoRenovacion.RENOVADO) {
             throw new IllegalStateException(
@@ -89,6 +94,7 @@ public class GestionDominioService {
         dominio.setUltimoUmbralAvisado(null);
 
         dominioRepository.save(dominio);
+        historialCambioDominioService.registrarCambios(dominio, datosAnteriores);
 
         // Registrar el evento en el historial
         HistorialDominio historial = new HistorialDominio();
@@ -124,6 +130,11 @@ public class GestionDominioService {
         Dominio dominio = obtenerDominio(idDominio);
 
         return historialDominioRepository.findByDominioOrderByFechaDesc(dominio);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistorialCambioDominioResponse> obtenerHistorialCambios(int idDominio) {
+        return historialCambioDominioService.listar(obtenerDominio(idDominio));
     }
 
     @Transactional(readOnly = true)
@@ -186,13 +197,16 @@ public class GestionDominioService {
         dominio.setFechaExpiracion(request.fechaExpiracion());
         dominio.setRegistrador(request.registrador());
 
-        return dominioRepository.save(dominio);
+        Dominio creado = dominioRepository.save(dominio);
+        historialCambioDominioService.registrarCambios(creado, java.util.Map.of());
+        return creado;
     }
 
     @Transactional
     public Dominio actualizarDominio(int id, CrearDominioRequest request) {
 
         Dominio dominio = obtenerDominio(id);
+        var datosAnteriores = historialCambioDominioService.capturar(dominio);
 
         String nombreDominio = request.nombreDominio()
                 .trim()
@@ -225,22 +239,28 @@ public class GestionDominioService {
         dominio.setFechaExpiracion(request.fechaExpiracion());
         dominio.setRegistrador(request.registrador());
 
-        return dominioRepository.save(dominio);
+        Dominio actualizado = dominioRepository.save(dominio);
+        historialCambioDominioService.registrarCambios(actualizado, datosAnteriores);
+        return actualizado;
     }
 
     @Transactional
     public void actualizarEstado(int id, Estado estado, EstadoRenovacion estadoRenovacion,
                                  EstadoFacturacion estadoFacturacion) {
         Dominio dominio = obtenerDominio(id);
+        var datosAnteriores = historialCambioDominioService.capturar(dominio);
         if (estado != null) dominio.setEstado(estado);
         if (estadoRenovacion != null) dominio.setEstadoRenovacion(estadoRenovacion);
         if (estadoFacturacion != null) {
             Facturacion ultima = facturacionRepository
                     .findFirstByDominioOrderByFechaFacturaDescIdDesc(dominio)
                     .orElseThrow(() -> new IllegalStateException("El dominio no tiene facturaciones registradas"));
+            var estadoFacturacionAnterior = ultima.getEstadoFacturacion();
             ultima.setEstadoFacturacion(estadoFacturacion);
             facturacionRepository.save(ultima);
+            historialCambioDominioService.registrarCambio(dominio, "estadoFacturacion", estadoFacturacionAnterior, estadoFacturacion);
         }
         dominioRepository.save(dominio);
+        historialCambioDominioService.registrarCambios(dominio, datosAnteriores);
     }
 }
