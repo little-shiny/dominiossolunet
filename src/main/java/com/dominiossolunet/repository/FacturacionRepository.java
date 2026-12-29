@@ -12,4 +12,6 @@ public interface FacturacionRepository extends JpaRepository<Facturacion, Intege
     List<Facturacion> findByDominioOrderByFechaFacturaDesc(Dominio dominio);
 
     Optional<Facturacion> findByDominio(Dominio dominio);
+
+    Optional<Facturacion> findFirstByDominioOrderByFechaFacturaDescIdDesc(Dominio dominio);
 }

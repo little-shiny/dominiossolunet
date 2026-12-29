@@ -1,11 +1,13 @@
 package com.dominiossolunet.controller;
 
 import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
+import com.dominiossolunet.dto.request.ActualizarEstadoDominioRequest;
 import com.dominiossolunet.dto.request.CrearDominioRequest;
 import com.dominiossolunet.dto.response.DominioDetalleResponse;
 import com.dominiossolunet.dto.response.DominioResumenResponse;
 import com.dominiossolunet.dto.response.FacturacionResponse;
 import com.dominiossolunet.dto.response.HistorialDominioResponse;
+import com.dominiossolunet.dto.response.HistorialCambioDominioResponse;
 import com.dominiossolunet.model.Dominio;
 import com.dominiossolunet.model.enums.Estado;
 import com.dominiossolunet.model.enums.EstadoFacturacion;
@@ -87,6 +89,11 @@ public class DominioRestController {
         return new DominioDetalleResponse(dominio.getId(), dominio.getNombreDominio(), dominio.getCliente().getId(), dominio.getCliente().getNombre(), dominio.getCliente().getEmail(), dominio.getFechaExpiracion(), dominio.getEstado(), dominio.getEstadoRenovacion(), dominio.getRegistrador(), dominio.getUltimoAviso(), facturaciones, gestionDominioService.puedeMarcarComoRenovado(id), historial);
     }
 
+    @GetMapping("/{id}/historial-cambios")
+    public List<HistorialCambioDominioResponse> historialCambios(@PathVariable int id) {
+        return gestionDominioService.obtenerHistorialCambios(id);
+    }
+
     @PostMapping("/{id}/renovar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void marcarComoRenovado(
@@ -94,6 +101,15 @@ public class DominioRestController {
             @Valid @RequestBody RegistrarRenovacionRequest request
     ) {
         gestionDominioService.marcarComoRenovado(id, request);
+    }
+
+    @PatchMapping("/{id}/estado")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void actualizarEstado(@PathVariable int id, @RequestBody ActualizarEstadoDominioRequest request) {
+        if (request.estado() == null && request.estadoRenovacion() == null && request.estadoFacturacion() == null) {
+            throw new IllegalArgumentException("Debes indicar al menos un estado");
+        }
+        gestionDominioService.actualizarEstado(id, request.estado(), request.estadoRenovacion(), request.estadoFacturacion());
     }
 
     @PostMapping("/{id}/facturar")

@@ -37,15 +37,19 @@ public class TokenService {
     private final TokenClienteRepository tokenClienteRepository;
     private final TokenDominioRepository tokenDominioRepository;
     private final HistorialDominioRepository historialDominioRepository;
+    private final HistorialCambioDominioService historialCambioDominioService;
 
     @Value("${token.dias-expiracion}")
     private int diasExpiracionToken;
 
-    public TokenService(TokenClienteRepository tokenClienteRepository, TokenDominioRepository tokenDominioRepository, HistorialDominioRepository historialDominioRepository) {
+    public TokenService(TokenClienteRepository tokenClienteRepository, TokenDominioRepository tokenDominioRepository,
+                        HistorialDominioRepository historialDominioRepository,
+                        HistorialCambioDominioService historialCambioDominioService) {
 
         this.tokenClienteRepository = tokenClienteRepository;
         this.tokenDominioRepository = tokenDominioRepository;
         this.historialDominioRepository = historialDominioRepository;
+        this.historialCambioDominioService = historialCambioDominioService;
     }
 
     /**
@@ -226,6 +230,7 @@ public class TokenService {
         for (TokenDominio tokenDominio : tokenDominioList) {
 
             Dominio dominio = tokenDominio.getDominio();
+            var datosAnteriores = historialCambioDominioService.capturar(dominio);
 
             boolean marcadoRenovar = idsMarcados.contains(dominio.getId());
 
@@ -264,6 +269,7 @@ public class TokenService {
 
                 log.info("El cliente ha rechazado renovar el dominio {}", dominio.getNombreDominio());
             }
+            historialCambioDominioService.registrarCambios(dominio, datosAnteriores);
 
             /*
              * Registramos el evento permanente en el historial.

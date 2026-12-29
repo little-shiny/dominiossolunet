@@ -122,22 +122,30 @@ SPRING_PROFILES_ACTIVE=prod
 
 Production database and mail configuration is provided through environment variables.
 
-The main configuration variables include:
+The production profile reads these environment variables:
 
 ```text
 DB_URL
-DB_USERNAME
-DB_PASSWORD
+DB_USER
+DB_PASS
 
 MAIL_HOST
 MAIL_PORT
-MAIL_USERNAME
-MAIL_PASSWORD
+MAIL_USER
+MAIL_PASS
 
 APP_URL_DOMINIO
+APP_URL_RENOVACION
+APP_URL_FRONTEND
 APP_EMAIL_ADMIN
+APP_ADMIN_USER
+APP_ADMIN_PASS
+SECURITY_USER
+SECURITY_PASS
 
-RENOVACION_SCHEDULER_CRON
+SCHEDULER_CRON
+RENOVACION_UMBRALES
+TOKEN_DIAS_EXPIRACION
 ```
 
 Sensitive credentials should not be committed to the repository.
@@ -146,16 +154,16 @@ Sensitive credentials should not be committed to the repository.
 
 The renewal process is executed using Spring Scheduler.
 
-The default schedule is:
+The default schedule checks renewal thresholds every day at 08:00:
 
 ```text
-0 0 9 * * *
+0 0 8 * * *
 ```
 
 The schedule can be overridden using:
 
 ```text
-RENOVACION_SCHEDULER_CRON
+SCHEDULER_CRON
 ```
 
 For local testing, a more frequent cron expression can be used.
