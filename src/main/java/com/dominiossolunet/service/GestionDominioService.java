@@ -5,6 +5,7 @@ import com.dominiossolunet.dto.request.RegistrarRenovacionRequest;
 import com.dominiossolunet.exception.RecursoNoEncontradoException;
 import com.dominiossolunet.model.*;
 import com.dominiossolunet.model.enums.Estado;
+import com.dominiossolunet.model.enums.EstadoFacturacion;
 import com.dominiossolunet.model.enums.EstadoAvisoRenovacion;
 import com.dominiossolunet.model.enums.EstadoRenovacion;
 import com.dominiossolunet.model.enums.TipoEventoDominio;
@@ -225,5 +226,21 @@ public class GestionDominioService {
         dominio.setRegistrador(request.registrador());
 
         return dominioRepository.save(dominio);
+    }
+
+    @Transactional
+    public void actualizarEstado(int id, Estado estado, EstadoRenovacion estadoRenovacion,
+                                 EstadoFacturacion estadoFacturacion) {
+        Dominio dominio = obtenerDominio(id);
+        if (estado != null) dominio.setEstado(estado);
+        if (estadoRenovacion != null) dominio.setEstadoRenovacion(estadoRenovacion);
+        if (estadoFacturacion != null) {
+            Facturacion ultima = facturacionRepository
+                    .findFirstByDominioOrderByFechaFacturaDescIdDesc(dominio)
+                    .orElseThrow(() -> new IllegalStateException("El dominio no tiene facturaciones registradas"));
+            ultima.setEstadoFacturacion(estadoFacturacion);
+            facturacionRepository.save(ultima);
+        }
+        dominioRepository.save(dominio);
     }
 }
